@@ -46,6 +46,7 @@ public class UrlaubsAntrag {
     @Setter(AccessLevel.NONE)
     private LocalDateTime erstelltAm;
 
+    @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private LocalDateTime geaendertAm;
 
