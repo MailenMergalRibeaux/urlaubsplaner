@@ -52,6 +52,7 @@ public class UrlaubsAntrag {
     @PrePersist
     void prePersist() {
         erstelltAm = LocalDateTime.now();
+        geaendertAm = LocalDateTime.now();
     }
 
     @PreUpdate

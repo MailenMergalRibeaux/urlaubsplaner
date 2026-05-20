@@ -41,6 +41,7 @@ public class FuehrungskraftEinladung {
     @PrePersist
     void prePersist() {
         erstelltAm = LocalDateTime.now();
+        geaendertAm = LocalDateTime.now();
     }
 
     @PreUpdate
