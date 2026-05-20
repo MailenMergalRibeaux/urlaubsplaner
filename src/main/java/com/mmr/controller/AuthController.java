@@ -8,7 +8,6 @@ import com.mmr.service.FuehrungskraftEinladungService;
 import com.mmr.service.MitarbeiterService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;

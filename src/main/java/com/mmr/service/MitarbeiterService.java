@@ -45,12 +45,22 @@ public class MitarbeiterService {
     }
 
     public MitarbeiterResponse registriereFuehrungskraft(RegisterFuehrungskraftRequest request, String vorgesetzterId) {
-        // Validierungen: existiert Vorgesetzter, ist er wirklich FUEHRUNGSKRAFT, etc.
+        // Vorgesetzten validieren
         Mitarbeiter vorgesetzter = getOrThrow(vorgesetzterId);
 
         if (vorgesetzter.getRolle() != Rolle.FUEHRUNGSKRAFT) {
             throw new IllegalStateException("Vorgesetzter ist keine Fuehrungskraft.");
         }
+
+        // NEU: ID-Prüfung
+        if (repository.existsById(request.id())) {
+            throw new IllegalStateException("Mitarbeiter mit ID '" + request.id() + "' existiert bereits.");
+        }
+
+        // NEU: E-Mail-Prüfung
+        repository.findByEmail(request.email()).ifPresent(m -> {
+            throw new IllegalStateException("E-Mail '" + request.email() + "' ist bereits vergeben.");
+        });
 
         Mitarbeiter m = new Mitarbeiter();
         m.setId(request.id());
