@@ -1,11 +1,10 @@
 package com.mmr.controller;
 
-import com.mmr.dto.LoginRequest;
-import com.mmr.dto.MitarbeiterResponse;
-import com.mmr.dto.PasswortAenderungRequest;
-import com.mmr.dto.RegisterFuehrungskraftRequest;
+import com.mmr.domain.Rolle;
+import com.mmr.dto.*;
 import com.mmr.exception.MitarbeiterNotFoundException;
 import com.mmr.repository.MitarbeiterRepository;
+import com.mmr.service.FuehrungskraftEinladungService;
 import com.mmr.service.MitarbeiterService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +31,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final MitarbeiterRepository repository;
     private final MitarbeiterService mitarbeiterService;
-
-    @Value("${app.fuehrungskraft.invite-code:}")
-    private String konfigurierterInviteCode;
+    private final FuehrungskraftEinladungService einladungService;
 
     @PostMapping("/login")
     public MitarbeiterResponse login(@Valid @RequestBody LoginRequest request) {
@@ -52,13 +49,13 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public MitarbeiterResponse register(@Valid @RequestBody RegisterFuehrungskraftRequest request) {
-        if (konfigurierterInviteCode == null || konfigurierterInviteCode.isBlank()) {
-            throw new AccessDeniedException("Registrierung ist deaktiviert (kein Invite-Code konfiguriert).");
+        if (request.inviteCode() == null || request.inviteCode().isBlank()) {
+            throw new AccessDeniedException("Registrierung als Fuehrungskraft ist nur mit Einladungscode moeglich.");
         }
-        if (!konfigurierterInviteCode.equals(request.inviteCode())) {
-            throw new AccessDeniedException("Ungueltiger Invite-Code.");
-        }
-        return mitarbeiterService.registriereFuehrungskraft(request);
+        var einladung = einladungService.consumeEinladung(request.inviteCode());
+        // einladender FK ist der Vorgesetzte der neuen FK
+        String vorgesetzterId = einladung.getEinladenderMitarbeiterId();
+        return mitarbeiterService.registriereFuehrungskraft(request, vorgesetzterId);
     }
 
     @PostMapping("/change-password")
@@ -70,5 +67,21 @@ public class AuthController {
                 .orElseThrow(() -> new MitarbeiterNotFoundException(email));
         mitarbeiterService.aenderePasswort(mitarbeiter.getId(), request.altesPasswort(), request.neuesPasswort());
         return MitarbeiterResponse.from(repository.findByEmail(email).orElseThrow());
+    }
+
+    @PostMapping("/invite-fuehrungskraft")
+    public InviteCodeResponse inviteFuehrungskraft(Authentication authentication) {
+        UserDetails principal = (UserDetails) authentication.getPrincipal();
+        String email = principal.getUsername();
+
+        var einladender = repository.findByEmail(email)
+                .orElseThrow(() -> new MitarbeiterNotFoundException(email));
+
+        if (einladender.getRolle() != Rolle.FUEHRUNGSKRAFT) {
+            throw new AccessDeniedException("Nur Fuehrungskraefte koennen Einladungscodes erzeugen.");
+        }
+
+        var einladung = einladungService.createEinladung(einladender.getId());
+        return new InviteCodeResponse(einladung.getCode());
     }
 }

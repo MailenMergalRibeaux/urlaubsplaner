@@ -25,8 +25,6 @@ public record RegisterFuehrungskraftRequest(
         @NotNull(message = "Bundesland ist erforderlich")
         Bundesland bundesland,
 
-        String vorgesetzterMitarbeiterId,
-
         @NotBlank(message = "Invite-Code ist erforderlich")
         String inviteCode
 ) {

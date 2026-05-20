@@ -44,13 +44,14 @@ public class MitarbeiterService {
         return MitarbeiterResponse.from(repository.save(mapToEntity(m, request)));
     }
 
-    public MitarbeiterResponse registriereFuehrungskraft(RegisterFuehrungskraftRequest request) {
-        if (repository.existsById(request.id())) {
-            throw new IllegalStateException("Mitarbeiter mit ID '" + request.id() + "' existiert bereits.");
+    public MitarbeiterResponse registriereFuehrungskraft(RegisterFuehrungskraftRequest request, String vorgesetzterId) {
+        // Validierungen: existiert Vorgesetzter, ist er wirklich FUEHRUNGSKRAFT, etc.
+        Mitarbeiter vorgesetzter = getOrThrow(vorgesetzterId);
+
+        if (vorgesetzter.getRolle() != Rolle.FUEHRUNGSKRAFT) {
+            throw new IllegalStateException("Vorgesetzter ist keine Fuehrungskraft.");
         }
-        repository.findByEmail(request.email()).ifPresent(m -> {
-            throw new IllegalStateException("E-Mail '" + request.email() + "' ist bereits vergeben.");
-        });
+
         Mitarbeiter m = new Mitarbeiter();
         m.setId(request.id());
         m.setVorname(request.vorname());
@@ -59,7 +60,7 @@ public class MitarbeiterService {
         m.setPasswortHash(passwordEncoder.encode(request.passwort()));
         m.setRolle(Rolle.FUEHRUNGSKRAFT);
         m.setBundesland(request.bundesland());
-        m.setVorgesetzterMitarbeiterId(request.vorgesetzterMitarbeiterId());
+        m.setVorgesetzterMitarbeiterId(vorgesetzter.getId());
         return MitarbeiterResponse.from(repository.save(m));
     }
 

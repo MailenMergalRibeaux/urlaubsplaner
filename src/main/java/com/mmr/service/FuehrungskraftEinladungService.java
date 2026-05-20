@@ -23,7 +23,7 @@ public class FuehrungskraftEinladungService {
         return repository.save(einladung);
     }
 
-    public FuehrungskraftEinladung consumeEinladung(String code) throws BadRequestException {
+    public FuehrungskraftEinladung consumeEinladung(String code) {
         FuehrungskraftEinladung einladung = getOrThrow(code);
         einladung.setEingeloest(true);
         einladung.setEingeloestAm(LocalDateTime.now());
