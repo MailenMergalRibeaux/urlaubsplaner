@@ -155,36 +155,70 @@ Urlaubsantraege und Feiertage verwaltet.
   - die Mitarbeiter-Tabelle leer ist und
   - ein Passwort per Property/Umgebungsvariable gesetzt ist.
 
-**Paketstruktur**
-- com.mmr.config
-Security-Konfiguration, globales Exception-Handling, Initialisierung der Bootstrap-Führungskraft.
-- com.mmr.controller
-REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
-- com.mmr.service
-Geschäftslogik für Auth, Rollen/ Rechte, Urlaubsanträge, Urlaubskonten, Feiertage, Health.
-- com.mmr.repository
-Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
-- com.mmr.domain
-Domänenobjekte (Entitäten) und Enums wie Mitarbeiter, Urlaubskonto, UrlaubsAntrag, Rolle, AntragStatus, Urlaubsart, Bundesland, OeffentlicherFeiertag, FuehrungskraftEinladung.
-- com.mmr.dto
-Request- und Response-DTOs für die REST-API (z. B. Login, Mitarbeiter, Urlaubsantrag, Urlaubskonto, Health).
+---
 
-## Lokale DB-Defaults
+## Paketstruktur
 
-Die Standardwerte stehen in `src/main/resources/application.yml`:
+- `com.mmr.config`  
+  Security-Konfiguration, globales Exception-Handling, Initialisierung der Bootstrap-Führungskraft.
+
+- `com.mmr.controller`  
+  REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
+
+- `com.mmr.service`  
+  Geschäftslogik, z. B. Passwortwechsel, Rollen-/Rechteprüfung, Validierung von Urlaubszeiträumen und Urlaubstagen.
+
+- `com.mmr.repository`  
+  Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
+
+- `com.mmr.domain`  
+  Domänenobjekte (Entitäten) und Enums wie `Mitarbeiter`, `Urlaubskonto`, `UrlaubsAntrag`,
+  `Rolle`, `AntragStatus`, `Urlaubsart`, `Bundesland`, `OeffentlicherFeiertag`, `FuehrungskraftEinladung`.
+
+- `com.mmr.dto`  
+  Request- und Response-DTOs für die REST-API (z. B. Login, Mitarbeiter, Urlaubsantrag, Urlaubskonto, Auth-Responses).
+
+---
+
+## Konfiguration & Profile
+
+Lokale DB-Defaults (`src/main/resources/application.yml`)
 
 - URL: `jdbc:postgresql://localhost:5432/urlaubsplaner`
 - Benutzer: `postgres`
 - Passwort: `postgres`
 - Zeitzone: `Europe/Berlin`
 
-Beim Start werden Seed-Daten aus `src/main/resources/data.sql` geladen.
+Profile:
 
-## Starten
+- Default: nutzt PostgreSQL-Defaults aus application.yml.
+- postgresql: nutzt application-postgresql.yml (idempotente Seeds aus data-postgresql.sql).
+- docker: nutzt application-docker.yml (für Docker Compose).
+
+Beispiel Start mit PostgreSQL-Profil:
+```bash
+  ./gradlew bootRun --args='--spring.profiles.active=postgresql'
+```
+
+## Starten & Ports
+
+Lokaler Start:
 
 ```bash
-./gradlew bootRun 
+./gradlew bootRun
 ```
+- API: http://localhost:8081
+
+Docker Compose (App + PostgreSQL):
+
+```bash
+docker compose up --build
+```
+- API: http://localhost:58080
+- Swagger UI: http://localhost:58081
+- PostgreSQL: localhost:55432 (Container-Port 5432)
+- Health Check: http://localhost:58080/api/health
+- OpenAPI-JSON: http://localhost:58080/v3/api-docs
 
 ## Erster Endpoint
 
@@ -327,27 +361,6 @@ $env:APP_FUEHRUNGSKRAFT_INVITE_CODE = "<langer-zufallsstring>"
 .\gradlew bootRun
 ```
 
-## Paketstruktur
-
-- `com.mmr.config`  
-  Security-Konfiguration, globales Exception-Handling, Initialisierung der Bootstrap-Führungskraft.
-
-- `com.mmr.controller`  
-  REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
-
-- `com.mmr.service`  
-  Geschäftslogik, z. B. Passwortwechsel, Rollen-/Rechteprüfung, Validierung von Urlaubszeiträumen und Urlaubstagen.
-
-- `com.mmr.repository`  
-  Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
-
-- `com.mmr.domain`  
-  Domänenobjekte (Entitäten) und Enums wie `Mitarbeiter`, `Urlaubskonto`, `UrlaubsAntrag`,
-  `Rolle`, `AntragStatus`, `Urlaubsart`, `Bundesland`, `OeffentlicherFeiertag`, `FuehrungskraftEinladung`.
-
-- `com.mmr.dto`  
-  Request- und Response-DTOs für die REST-API (z. B. Login, Mitarbeiter, Urlaubsantrag, Urlaubskonto, Auth-Responses).
-
 ## Feiertags-Seed 2026
 
 - In `src/main/resources/data.sql` sind bundesweite gesetzliche Feiertage fuer 2026 hinterlegt.
@@ -366,11 +379,15 @@ Start mit PostgreSQL-Profil:
 ./gradlew bootRun --args='--spring.profiles.active=postgresql'
 ```
 
-## Testen
+## Tests & Qualitätssicherung
 
 ```bash
 ./gradlew test
 ```
+- Integrationstests unter src/test/java/com/mmr/controller decken die wichtigsten REST-Endpunkte ab.
+- Testreports:
+  - XML: build/test-results/test 
+  - HTML: build/reports/tests/test/index.html
 
 ## Docker Compose (App + PostgreSQL)
 
