@@ -285,7 +285,17 @@ curl -X POST http://localhost:8081/api/auth/register \
   }'
 ```
 
-Die Rolle wird serverseitig hartkodiert auf `FUEHRUNGSKRAFT` gesetzt — der Aufrufer kann sie nicht ueber das Request-Body steuern.
+#### Einladungscode (Sicherheit & Gültigkeit)
+
+- Einladungscodes sind **5-stellig** und bestehen aus Großbuchstaben und Ziffern
+  (ohne leicht verwechselbare Zeichen wie `0/O` oder `1/I`).
+- Jeder Einladungscode ist ab Erstellungszeitpunkt **24 Stunden gültig**.
+- Abgelaufene oder bereits eingelöste Codes führen zu einer 4xx-Fehlermeldung:
+  - unbekannter Code → `EinladungUngueltigException`
+  - bereits verwendeter Code → `EinladungVerwendetException`
+  - Code abgelaufen → `EinladungAbgelaufenException`
+  
+Die Rolle wird serverseitig hartkodiert auf `FUEHRUNGSKRAFT` gesetzt — der Aufrufer kann sie nicht über das Request-Body steuern.
 
 ### Mitarbeiter anlegen
 

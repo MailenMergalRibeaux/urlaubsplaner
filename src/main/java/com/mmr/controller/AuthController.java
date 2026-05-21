@@ -49,7 +49,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public MitarbeiterResponse register(@Valid @RequestBody RegisterFuehrungskraftRequest request) {
         if (request.inviteCode() == null || request.inviteCode().isBlank()) {
-            throw new AccessDeniedException("Registrierung als Fuehrungskraft ist nur mit Einladungscode moeglich.");
+            throw new AccessDeniedException("Registrierung als Führungskraft ist nur mit Einladungscode möglich.");
         }
         var einladung = einladungService.consumeEinladung(request.inviteCode());
         // einladender FK ist der Vorgesetzte der neuen FK
@@ -77,7 +77,7 @@ public class AuthController {
                 .orElseThrow(() -> new MitarbeiterNotFoundException(email));
 
         if (einladender.getRolle() != Rolle.FUEHRUNGSKRAFT) {
-            throw new AccessDeniedException("Nur Fuehrungskraefte koennen Einladungscodes erzeugen.");
+            throw new AccessDeniedException("Nur Führungskräfte können andere Führungskräfte erzeugen.");
         }
 
         var einladung = einladungService.createEinladung(einladender.getId());

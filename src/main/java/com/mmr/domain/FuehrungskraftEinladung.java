@@ -42,6 +42,10 @@ public class FuehrungskraftEinladung {
     void prePersist() {
         erstelltAm = LocalDateTime.now();
         geaendertAm = LocalDateTime.now();
+        // Wenn noch nicht explizit gesetzt, Standard: 24 Stunden gültig
+        if (gueltigBis == null) {
+            gueltigBis = erstelltAm.plusHours(24);
+        }
     }
 
     @PreUpdate
