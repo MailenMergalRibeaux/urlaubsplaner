@@ -109,28 +109,28 @@ Charakteristika:
 ```
 Kapselt die zentrale Geschäftslogik:
 
-MitarbeiterService
-Anlegen und Verwalten von Mitarbeitenden.
-Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft).
-Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
-UrlaubsAntragService
+- **MitarbeiterService**
+-- Anlegen und Verwalten von Mitarbeitenden.
+-- Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft).
+-- Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
+- **UrlaubsAntragService**
 Validierung von Anträgen (Zeiträume, Plausibilität).
 Prüfung der Verfügbarkeit im Urlaubskonto.
 Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT).
 Werfen fachlicher Exceptions (z. B. NichtGenugUrlaubstageException, UngueltigerZeitraumException).
-UrlaubskontoService
+- **UrlaubskontoService**
 Verwaltung der Urlaubskonten.
 Anpassung der verfügbaren Urlaubstage bei genehmigten/abgelehnten Anträgen.
-FeiertagService
+- **FeiertagService**
 Verwaltung von OeffentlicherFeiertag.
 Grundlage für Berechnungen über Arbeitstage vs. Feiertage.
-FuehrungskraftEinladungService
+- **FuehrungskraftEinladungService**
 Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt).
 Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen.
-MitarbeiterUserDetailsService
+- **MitarbeiterUserDetailsService**
 Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService).
 Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
-HealthService
+- **HealthService**
 Liefert Metadaten zum Systemstatus für HealthController.
 ```
 
@@ -138,14 +138,28 @@ Liefert Metadaten zum Systemstatus für HealthController.
 ```
 Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
 
-    MitarbeiterRepository
-    UrlaubsAntragRepository
-    UrlaubskontoRepository
-    OeffentlicherFeiertagRepository
-    FuehrungskraftEinladungRepository
+    - MitarbeiterRepository
+    - UrlaubsAntragRepository
+    - UrlaubskontoRepository
+    - OeffentlicherFeiertagRepository
+    - FuehrungskraftEinladungRepository
 ```
 - **Domain (Entitaeten, Enums)**
 ```
+```
+
+- **Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
+```
+- **SecurityConfig**
+-- Konfiguration von Spring Security (HTTP Basic, Endpoint-Schutz, Rollen).
+-- Konfiguriert, welche Pfade anonym erreichbar sind (z. B. /api/health, Login, Register, Swagger).
+- **GlobalExceptionHandler**
+-- Fängt Exceptions (inkl. fachliche Exceptions wie NichtGenugUrlaubstageException) ab.
+-- Mappt sie auf konsistente HTTP-Response-Codes und Fehlermeldungen.
+- **FuehrungskraftInitializer**
+-- Bootstrap-Logik: legt eine initiale Führungskraft an, wenn
+--- die Mitarbeiter-Tabelle leer ist und
+--- ein Passwort per Property/Umgebungsvariable gesetzt ist.
 ```
 
 ## Lokale DB-Defaults
