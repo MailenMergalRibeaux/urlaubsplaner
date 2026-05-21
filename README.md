@@ -285,6 +285,15 @@ curl -X POST http://localhost:8081/api/auth/register \
   }'
 ```
 
+### Offene Einladungscodes abrufen
+
+`GET /api/fuehrungskraft-einladungen/offen`
+
+- Nur für angemeldete Nutzer mit Rolle `FUEHRUNGSKRAFT`.
+- Liefert alle Einladungscodes, die:
+  - noch nicht eingelöst (`eingeloest = false`) und
+  - noch nicht abgelaufen (`gueltigBis > jetzt`) sind.
+
 #### Einladungscode (Sicherheit & Gültigkeit)
 
 - Einladungscodes sind **5-stellig** und bestehen aus Großbuchstaben und Ziffern

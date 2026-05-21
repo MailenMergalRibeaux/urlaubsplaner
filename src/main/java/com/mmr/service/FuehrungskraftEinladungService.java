@@ -1,6 +1,7 @@
 package com.mmr.service;
 
 import com.mmr.domain.FuehrungskraftEinladung;
+import com.mmr.dto.FuehrungskraftEinladungResponse;
 import com.mmr.exception.EinladungAbgelaufenException;
 import com.mmr.exception.EinladungUngueltigException;
 import com.mmr.exception.EinladungVerwendetException;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @Transactional
@@ -35,6 +37,22 @@ public class FuehrungskraftEinladungService {
         einladung.setEingeloest(true);
         einladung.setEingeloestAm(LocalDateTime.now());
         return repository.save(einladung);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FuehrungskraftEinladungResponse> getOffeneEinladungen() {
+        return repository.findAllByEingeloestFalseAndGueltigBisAfter(LocalDateTime.now())
+                .stream()
+                .map(e -> new FuehrungskraftEinladungResponse(
+                        e.getId(),
+                        e.getCode(),
+                        e.getEinladenderMitarbeiterId(),
+                        e.getErstelltAm(),
+                        e.getGueltigBis(),
+                        e.isEingeloest(),
+                        e.getEingeloestAm()
+                ))
+                .toList();
     }
 
     private FuehrungskraftEinladung getOrThrow(String code) {
