@@ -85,7 +85,7 @@ Urlaubsantraege und Feiertage verwaltet.
 
 ### Schichtenmodell
 
-- **Controller (REST-API)**
+**Controller (REST-API)**
 
 REST-API für alle fachlichen Hauptbereiche:
 
@@ -102,43 +102,44 @@ Charakteristika:
 - Führt nur leichte Validierung durch (z. B. Bean Validation).
 - Delegiert Geschäftslogik konsequent an Services.
 
-- **Service (Geschaeftslogik)**
+**Service (Geschaeftslogik)**
 
 Kapselt die zentrale Geschäftslogik:
 
 - **MitarbeiterService**
--- Anlegen und Verwalten von Mitarbeitenden.
--- Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft).
--- Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
+  - Anlegen und Verwalten von Mitarbeitenden. 
+  - Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft). 
+  - Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
 - **UrlaubsAntragService**
-Validierung von Anträgen (Zeiträume, Plausibilität).
-Prüfung der Verfügbarkeit im Urlaubskonto.
-Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT).
-Werfen fachlicher Exceptions (z. B. NichtGenugUrlaubstageException, UngueltigerZeitraumException).
+  - Validierung von Anträgen (Zeiträume, Plausibilität). 
+  - Prüfung der Verfügbarkeit im Urlaubskonto. 
+  - Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT). 
+  - Werfen fachlicher Exceptions (z. B. NichtGenugUrlaubstageException, UngueltigerZeitraumException).
 - **UrlaubskontoService**
-Verwaltung der Urlaubskonten.
-Anpassung der verfügbaren Urlaubstage bei genehmigten/abgelehnten Anträgen.
+  - Verwaltung der Urlaubskonten. 
+  - Anpassung der verfügbaren Urlaubstage bei genehmigten/abgelehnten Anträgen.
 - **FeiertagService**
-Verwaltung von OeffentlicherFeiertag.
-Grundlage für Berechnungen über Arbeitstage vs. Feiertage.
+  - Verwaltung von OeffentlicherFeiertag. 
+  - Grundlage für Berechnungen über Arbeitstage vs. Feiertage.
 - **FuehrungskraftEinladungService**
-Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt).
-Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen.
+  - Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt). 
+  - Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen.
 - **MitarbeiterUserDetailsService**
-Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService).
-Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
+  - Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService). 
+  - Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
 - **HealthService**
-Liefert Metadaten zum Systemstatus für HealthController.
+  - Liefert Metadaten zum Systemstatus für HealthController.
 
-- **Repository (Datenzugriff)**
+**Repository (Datenzugriff)**
+
 Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
+- MitarbeiterRepository
+- UrlaubsAntragRepository
+- UrlaubskontoRepository
+- OeffentlicherFeiertagRepository
+- FuehrungskraftEinladungRepository
 
-    - MitarbeiterRepository
-    - UrlaubsAntragRepository
-    - UrlaubskontoRepository
-    - OeffentlicherFeiertagRepository
-    - FuehrungskraftEinladungRepository
-- **Domain (Entitaeten, Enums)**
+**Domain (Entitaeten, Enums)**
 
 **Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
 
