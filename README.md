@@ -1,15 +1,159 @@
 # Urlaubsplaner (Spring Boot, Java 21)
 
-[![CI](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/ci.yml)
-[![Docker](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/docker.yml/badge.svg)](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/docker.yml)
-[![Release](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/release.yml/badge.svg)](https://github.com/YOUR_ORG/urlaubsplaner/actions/workflows/release.yml)
+[![CI](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/ci.yml/badge.svg)](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/ci.yml)
+[![Docker](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/docker.yml/badge.svg)](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/docker.yml)
+[![Release](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/release.yml/badge.svg)](https://github.com/MailenMergalRibeaux/urlaubsplaner/actions/workflows/release.yml)
 
 Lokales Grundgeruest fuer eine Urlaubsplaner-API mit Spring Boot, JPA, Security und PostgreSQL.
+
+## Überblick
+
+Die Urlaubsplaner-API ist ein monolithischer Backend-Dienst, der die Kernprozesse einer
+Urlaubsverwaltung abbildet:
+
+- Verwaltung von Mitarbeitenden und Rollen
+- Verwaltung von Urlaubskonten und verfügbaren Urlaubstagen
+- Anlegen und Bearbeiten von Urlaubsanträgen mit Statuswechseln
+- Verwaltung von bundesweiten und bundeslandspezifischen Feiertagen
+- Sicherer Zugriff über Spring Security (HTTP Basic, Rollenmodell)
+
+Die API ist bewusst „backend-first“ gedacht und kann von beliebigen Frontends oder Integrationen genutzt werden.
+
+---
+
+## Tech-Stack
+
+- **Sprache:** Java 21
+- **Frameworks:**
+    - Spring Boot 3.3.5 (Web, Data JPA, Validation, Security)
+    - springdoc-openapi (Swagger UI) `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0`
+- **Datenbanken:**
+    - PostgreSQL (fuer lokale Entwicklung und produktionsnaehere Setups)
+    - H2 (In-Memory, als Runtime-Option und fuer Tests)
+- **Build-Tool:** Gradle (Kotlin DSL)
+- **Sonstiges:**
+    - Lombok (Produktiv- und Test-Code)
+    - Spring Boot DevTools (Entwicklerkomfort)
+    - GitHub Actions (CI/CD)
+    - Docker & Docker Compose
+
+---
 
 ## Voraussetzungen
 
 - Java 21
-- PostgreSQL (lokal)
+- Docker & Docker Compose (optional, fuer DB/App im Container)
+- PostgreSQL (lokal, falls nicht ueber Docker gestartet)
+
+---
+
+## Domänenmodell
+
+Zentrale Domänenobjekte (Paket `com.mmr.domain`):
+
+- **Mitarbeiter**
+    - Repräsentiert eine Person mit Stammdaten (ID, Name, E-Mail, Bundesland).
+    - Ist gleichzeitig Security-Subjekt (Login per E-Mail + Passwort).
+    - Kann genau eine Rolle haben (`MITARBEITER` oder `FUEHRUNGSKRAFT`).
+
+- **Urlaubskonto**
+    - Hält den verfügbaren Urlaub eines Mitarbeiters (z. B. Jahresurlaub).
+    - Wird bei Genehmigung/Änderung von Urlaubsanträgen angepasst.
+
+- **UrlaubsAntrag**
+    - Enthält Zeitraum (von/bis), Urlaubsart, Status und Referenz auf Mitarbeiter.
+    - Status ist über `AntragStatus` modelliert (z. B. BEANTRAGT, GENEHMIGT, ABGELEHNT).
+    - Im Service wird u. a. geprüft:
+        - Ist der Zeitraum gültig (von ≤ bis)?
+        - Sind genügend Urlaubstage vorhanden?
+        - Überschneidet sich der Antrag mit bestehenden Anträgen?
+
+- **OeffentlicherFeiertag**
+    - Feiertag mit Datum, Name und optionaler Zuordnung zu einem `Bundesland`.
+    - Grundlage zur korrekten Berechnung von Urlaubstagen (Werktagsbetrachtung).
+
+- **FuehrungskraftEinladung**
+    - Einladungs-/Invite-Mechanismus für neue Führungskräfte.
+    - Verhindert, dass sich beliebige Personen als Führungskraft registrieren.
+
+Zentrale Enums:
+
+- `Rolle` – Rollen- und Berechtigungsmodell (z. B. MITARBEITER, FUEHRUNGSKRAFT).
+- `AntragStatus` – Statusmaschine für Urlaubsanträge.
+- `Urlaubsart` – z. B. regulärer Urlaub, Sonderurlaub.
+- `Bundesland` – regionale Einordnung für Feiertagslogik.
+
+---
+
+## Architektur
+
+Die Anwendung ist ein monolithischer Spring-Boot-Service mit klassischer Schichtenarchitektur.  
+Sie stellt eine REST-API fuer einen Urlaubsplaner bereit, der Mitarbeitende, Urlaubskonten,
+Urlaubsantraege und Feiertage verwaltet.
+
+### Schichtenmodell
+
+Controller (REST-API)
+
+```
+REST-API für alle fachlichen Hauptbereiche:
+
+AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
+MitarbeiterController – CRUD für Mitarbeitende, Verwaltung von Stammdaten.
+UrlaubsAntragController – Anlegen, Lesen, Statusänderung von Urlaubsanträgen.
+UrlaubskontoController – Zugriff auf Urlaubskonten.
+FeiertagController – Verwaltung von Feiertagen.
+HealthController – Health Check der Anwendung.
+Charakteristika:
+
+Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
+Führt nur leichte Validierung durch (z. B. Bean Validation).
+Delegiert Geschäftslogik konsequent an Services.
+```
+
+Service (Geschaeftslogik)
+
+```
+Kapselt die zentrale Geschäftslogik:
+
+MitarbeiterService
+Anlegen und Verwalten von Mitarbeitenden.
+Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft).
+Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
+UrlaubsAntragService
+Validierung von Anträgen (Zeiträume, Plausibilität).
+Prüfung der Verfügbarkeit im Urlaubskonto.
+Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT).
+Werfen fachlicher Exceptions (z. B. NichtGenugUrlaubstageException, UngueltigerZeitraumException).
+UrlaubskontoService
+Verwaltung der Urlaubskonten.
+Anpassung der verfügbaren Urlaubstage bei genehmigten/abgelehnten Anträgen.
+FeiertagService
+Verwaltung von OeffentlicherFeiertag.
+Grundlage für Berechnungen über Arbeitstage vs. Feiertage.
+FuehrungskraftEinladungService
+Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt).
+Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen.
+MitarbeiterUserDetailsService
+Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService).
+Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
+HealthService
+Liefert Metadaten zum Systemstatus für HealthController.
+```
+
+Repository (Datenzugriff)
+```
+Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
+
+    MitarbeiterRepository
+    UrlaubsAntragRepository
+    UrlaubskontoRepository
+    OeffentlicherFeiertagRepository
+    FuehrungskraftEinladungRepository
+```
+Domain (Entitaeten, Enums)
+```
+```
 
 ## Lokale DB-Defaults
 
@@ -25,7 +169,7 @@ Beim Start werden Seed-Daten aus `src/main/resources/data.sql` geladen.
 ## Starten
 
 ```bash
-./gradlew bootRun
+./gradlew bootRun 
 ```
 
 ## Erster Endpoint
@@ -171,10 +315,24 @@ $env:APP_FUEHRUNGSKRAFT_INVITE_CODE = "<langer-zufallsstring>"
 
 ## Paketstruktur
 
-- `com.mmr.config` fuer Security-Konfiguration
-- `com.mmr.controller` fuer REST-Controller
-- `com.mmr.service` fuer Anwendungslogik
-- `com.mmr.dto` fuer API-Antworttypen
+- `com.mmr.config`  
+  Security-Konfiguration, globales Exception-Handling, Initialisierung der Bootstrap-Führungskraft.
+
+- `com.mmr.controller`  
+  REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
+
+- `com.mmr.service`  
+  Geschäftslogik, z. B. Passwortwechsel, Rollen-/Rechteprüfung, Validierung von Urlaubszeiträumen und Urlaubstagen.
+
+- `com.mmr.repository`  
+  Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
+
+- `com.mmr.domain`  
+  Domänenobjekte (Entitäten) und Enums wie `Mitarbeiter`, `Urlaubskonto`, `UrlaubsAntrag`,
+  `Rolle`, `AntragStatus`, `Urlaubsart`, `Bundesland`, `OeffentlicherFeiertag`, `FuehrungskraftEinladung`.
+
+- `com.mmr.dto`  
+  Request- und Response-DTOs für die REST-API (z. B. Login, Mitarbeiter, Urlaubsantrag, Urlaubskonto, Auth-Responses).
 
 ## Feiertags-Seed 2026
 
@@ -272,6 +430,14 @@ Hilfe anzeigen:
 
 Alternativ kannst du dieselben Befehle nativ in PowerShell nutzen:
 
+### Default-Ports
+
+- Lokaler Start (`bootRun`): `http://localhost:8081`
+- Docker Compose:
+    - API: `http://localhost:58080`
+    - Swagger UI: `http://localhost:58081`
+    - PostgreSQL: `localhost:55432` (Container-Port `5432`)
+
 ```powershell
 .\scripts\compose.ps1 up
 .\scripts\compose.ps1 up-db
@@ -315,8 +481,8 @@ git push origin v1.0.0
 Das Docker-Image wird danach unter folgendem Namen verfuegbar sein:
 
 ```
-ghcr.io/YOUR_ORG/urlaubsplaner:v1.0.0
-ghcr.io/YOUR_ORG/urlaubsplaner:latest
+ghcr.io/MailenMergalRibeaux/urlaubsplaner:v1.0.0
+ghcr.io/MailenMergalRibeaux/urlaubsplaner:latest
 ```
 
 ### GitHub-Pakete sichtbar machen
@@ -328,4 +494,3 @@ Sichtbarkeit: **Settings → Packages → Change visibility → Public**.
 
 =======
 # urlaubsplaner
->>>>>>> 10d365d5e9d13716a35b405ffab5b877337236b8
