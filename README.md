@@ -96,7 +96,7 @@ Urlaubsantraege und Feiertage verwaltet.
 - FeiertagController – Verwaltung von Feiertagen.
 - HealthController – Health Check der Anwendung.
 
-    Charakteristika:
+Charakteristika:
 
 - Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
 - Führt nur leichte Validierung durch (z. B. Bean Validation).
