@@ -6,20 +6,27 @@ import com.mmr.exception.EinladungUngueltigException;
 import com.mmr.exception.EinladungVerwendetException;
 import com.mmr.repository.FuehrungskraftEinladungRepository;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.BadRequestException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class FuehrungskraftEinladungService {
+
+    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int CODE_LENGTH = 5;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final FuehrungskraftEinladungRepository repository;
 
     public FuehrungskraftEinladung createEinladung(String einladenderMitarbeiterId) {
-        FuehrungskraftEinladung einladung = FuehrungskraftEinladung.neu(einladenderMitarbeiterId);
+        FuehrungskraftEinladung einladung = new FuehrungskraftEinladung();
+        einladung.setEinladenderMitarbeiterId(einladenderMitarbeiterId);
+        einladung.setCode(this.generateCode());
         return repository.save(einladung);
     }
 
@@ -40,5 +47,14 @@ public class FuehrungskraftEinladungService {
             throw new EinladungAbgelaufenException(code);
         }
         return einladung;
+    }
+
+    private String generateCode() {
+        StringBuilder sb = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            int idx = RANDOM.nextInt(ALPHABET.length());
+            sb.append(ALPHABET.charAt(idx));
+        }
+        return sb.toString();
     }
 }

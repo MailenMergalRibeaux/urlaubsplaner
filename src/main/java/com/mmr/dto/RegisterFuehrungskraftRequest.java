@@ -1,10 +1,7 @@
 package com.mmr.dto;
 
 import com.mmr.domain.Bundesland;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 public record RegisterFuehrungskraftRequest(
         @NotBlank(message = "ID darf nicht leer sein")
@@ -25,6 +22,8 @@ public record RegisterFuehrungskraftRequest(
         @NotNull(message = "Bundesland ist erforderlich")
         Bundesland bundesland,
 
+        @Size(min = 5, max = 5)
+        @Pattern(regexp = "^[A-Z2-9]{5}$")
         @NotBlank(message = "Invite-Code ist erforderlich")
         String inviteCode
 ) {

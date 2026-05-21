@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Getter
@@ -48,12 +47,5 @@ public class FuehrungskraftEinladung {
     @PreUpdate
     void preUpdate() {
         geaendertAm = LocalDateTime.now();
-    }
-
-    public static FuehrungskraftEinladung neu(String einladenderId) {
-        FuehrungskraftEinladung inv = new FuehrungskraftEinladung();
-        inv.code = UUID.randomUUID().toString();
-        inv.einladenderMitarbeiterId = einladenderId;
-        return inv;
     }
 }
