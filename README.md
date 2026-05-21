@@ -87,7 +87,6 @@ Urlaubsantraege und Feiertage verwaltet.
 
 - **Controller (REST-API)**
 
-```
 REST-API für alle fachlichen Hauptbereiche:
 
 - AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
@@ -102,11 +101,9 @@ Charakteristika:
 - Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
 - Führt nur leichte Validierung durch (z. B. Bean Validation).
 - Delegiert Geschäftslogik konsequent an Services.
-```
 
 - **Service (Geschaeftslogik)**
 
-```
 Kapselt die zentrale Geschäftslogik:
 
 - **MitarbeiterService**
@@ -132,10 +129,8 @@ Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService).
 Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
 - **HealthService**
 Liefert Metadaten zum Systemstatus für HealthController.
-```
 
 - **Repository (Datenzugriff)**
-```
 Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
 
     - MitarbeiterRepository
@@ -143,13 +138,10 @@ Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
     - UrlaubskontoRepository
     - OeffentlicherFeiertagRepository
     - FuehrungskraftEinladungRepository
-```
 - **Domain (Entitaeten, Enums)**
-```
-```
 
 - **Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
-```
+
 - **SecurityConfig**
 -- Konfiguration von Spring Security (HTTP Basic, Endpoint-Schutz, Rollen).
 -- Konfiguriert, welche Pfade anonym erreichbar sind (z. B. /api/health, Login, Register, Swagger).
@@ -160,7 +152,6 @@ Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
 -- Bootstrap-Logik: legt eine initiale Führungskraft an, wenn
 --- die Mitarbeiter-Tabelle leer ist und
 --- ein Passwort per Property/Umgebungsvariable gesetzt ist.
-```
 
 ## Lokale DB-Defaults
 
