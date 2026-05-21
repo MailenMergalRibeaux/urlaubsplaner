@@ -90,17 +90,18 @@ Urlaubsantraege und Feiertage verwaltet.
 ```
 REST-API für alle fachlichen Hauptbereiche:
 
-AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
-MitarbeiterController – CRUD für Mitarbeitende, Verwaltung von Stammdaten.
-UrlaubsAntragController – Anlegen, Lesen, Statusänderung von Urlaubsanträgen.
-UrlaubskontoController – Zugriff auf Urlaubskonten.
-FeiertagController – Verwaltung von Feiertagen.
-HealthController – Health Check der Anwendung.
+- AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
+- MitarbeiterController – CRUD für Mitarbeitende, Verwaltung von Stammdaten.
+- UrlaubsAntragController – Anlegen, Lesen, Statusänderung von Urlaubsanträgen.
+- UrlaubskontoController – Zugriff auf Urlaubskonten.
+- FeiertagController – Verwaltung von Feiertagen.
+- HealthController – Health Check der Anwendung.
+
 Charakteristika:
 
-Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
-Führt nur leichte Validierung durch (z. B. Bean Validation).
-Delegiert Geschäftslogik konsequent an Services.
+- Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
+- Führt nur leichte Validierung durch (z. B. Bean Validation).
+- Delegiert Geschäftslogik konsequent an Services.
 ```
 
 - **Service (Geschaeftslogik)**
