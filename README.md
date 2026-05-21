@@ -155,6 +155,20 @@ Urlaubsantraege und Feiertage verwaltet.
   - die Mitarbeiter-Tabelle leer ist und
   - ein Passwort per Property/Umgebungsvariable gesetzt ist.
 
+**Paketstruktur**
+- com.mmr.config
+Security-Konfiguration, globales Exception-Handling, Initialisierung der Bootstrap-Führungskraft.
+- com.mmr.controller
+REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
+- com.mmr.service
+Geschäftslogik für Auth, Rollen/ Rechte, Urlaubsanträge, Urlaubskonten, Feiertage, Health.
+- com.mmr.repository
+Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
+- com.mmr.domain
+Domänenobjekte (Entitäten) und Enums wie Mitarbeiter, Urlaubskonto, UrlaubsAntrag, Rolle, AntragStatus, Urlaubsart, Bundesland, OeffentlicherFeiertag, FuehrungskraftEinladung.
+- com.mmr.dto
+Request- und Response-DTOs für die REST-API (z. B. Login, Mitarbeiter, Urlaubsantrag, Urlaubskonto, Health).
+
 ## Lokale DB-Defaults
 
 Die Standardwerte stehen in `src/main/resources/application.yml`:
