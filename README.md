@@ -140,18 +140,18 @@ Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
     - FuehrungskraftEinladungRepository
 - **Domain (Entitaeten, Enums)**
 
-- **Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
+**Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
 
 - **SecurityConfig**
--- Konfiguration von Spring Security (HTTP Basic, Endpoint-Schutz, Rollen).
--- Konfiguriert, welche Pfade anonym erreichbar sind (z. B. /api/health, Login, Register, Swagger).
+  - Konfiguration von Spring Security (HTTP Basic, Endpoint-Schutz, Rollen).
+  - Konfiguriert, welche Pfade anonym erreichbar sind (z. B. /api/health, Login, Register, Swagger).
 - **GlobalExceptionHandler**
--- Fängt Exceptions (inkl. fachliche Exceptions wie NichtGenugUrlaubstageException) ab.
--- Mappt sie auf konsistente HTTP-Response-Codes und Fehlermeldungen.
+  - Fängt Exceptions (inkl. fachliche Exceptions wie NichtGenugUrlaubstageException) ab.
+  - Mappt sie auf konsistente HTTP-Response-Codes und Fehlermeldungen.
 - **FuehrungskraftInitializer**
--- Bootstrap-Logik: legt eine initiale Führungskraft an, wenn
---- die Mitarbeiter-Tabelle leer ist und
---- ein Passwort per Property/Umgebungsvariable gesetzt ist.
+  - Bootstrap-Logik: legt eine initiale Führungskraft an, wenn
+  - die Mitarbeiter-Tabelle leer ist und
+  - ein Passwort per Property/Umgebungsvariable gesetzt ist.
 
 ## Lokale DB-Defaults
 
