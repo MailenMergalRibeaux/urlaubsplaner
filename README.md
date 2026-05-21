@@ -87,7 +87,7 @@ Urlaubsantraege und Feiertage verwaltet.
 
 **Controller (REST-API)**
 
-REST-API für alle fachlichen Hauptbereiche:
+    REST-API für alle fachlichen Hauptbereiche:
 
 - AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
 - MitarbeiterController – CRUD für Mitarbeitende, Verwaltung von Stammdaten.
@@ -96,7 +96,7 @@ REST-API für alle fachlichen Hauptbereiche:
 - FeiertagController – Verwaltung von Feiertagen.
 - HealthController – Health Check der Anwendung.
 
-Charakteristika:
+    Charakteristika:
 
 - Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
 - Führt nur leichte Validierung durch (z. B. Bean Validation).
@@ -104,7 +104,7 @@ Charakteristika:
 
 **Service (Geschaeftslogik)**
 
-Kapselt die zentrale Geschäftslogik:
+    Kapselt die zentrale Geschäftslogik:
 
 - **MitarbeiterService**
   - Anlegen und Verwalten von Mitarbeitenden. 
@@ -132,7 +132,8 @@ Kapselt die zentrale Geschäftslogik:
 
 **Repository (Datenzugriff)**
 
-Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
+    Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
+
 - MitarbeiterRepository
 - UrlaubsAntragRepository
 - UrlaubskontoRepository
