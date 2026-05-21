@@ -39,14 +39,6 @@ Die API ist bewusst „backend-first“ gedacht und kann von beliebigen Frontend
 
 ---
 
-## Voraussetzungen
-
-- Java 21
-- Docker & Docker Compose (optional, fuer DB/App im Container)
-- PostgreSQL (lokal, falls nicht ueber Docker gestartet)
-
----
-
 ## Domänenmodell
 
 Zentrale Domänenobjekte (Paket `com.mmr.domain`):
@@ -93,7 +85,7 @@ Urlaubsantraege und Feiertage verwaltet.
 
 ### Schichtenmodell
 
-Controller (REST-API)
+- **Controller (REST-API)**
 
 ```
 REST-API für alle fachlichen Hauptbereiche:
@@ -111,7 +103,7 @@ Führt nur leichte Validierung durch (z. B. Bean Validation).
 Delegiert Geschäftslogik konsequent an Services.
 ```
 
-Service (Geschaeftslogik)
+- **Service (Geschaeftslogik)**
 
 ```
 Kapselt die zentrale Geschäftslogik:
@@ -141,7 +133,7 @@ HealthService
 Liefert Metadaten zum Systemstatus für HealthController.
 ```
 
-Repository (Datenzugriff)
+- **Repository (Datenzugriff)**
 ```
 Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
 
@@ -151,7 +143,7 @@ Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
     OeffentlicherFeiertagRepository
     FuehrungskraftEinladungRepository
 ```
-Domain (Entitaeten, Enums)
+- **Domain (Entitaeten, Enums)**
 ```
 ```
 
