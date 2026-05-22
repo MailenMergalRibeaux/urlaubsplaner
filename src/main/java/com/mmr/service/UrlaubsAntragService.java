@@ -24,11 +24,16 @@ public class UrlaubsAntragService {
     private static final Set<AntragStatus> STATUS_MIT_TAGE_FREIGABE =
             EnumSet.of(AntragStatus.ABGELEHNT, AntragStatus.STORNIERT);
 
+    private static final Set<AntragStatus> STATUS_FUER_UEBERSCHNEIDUNG =
+            EnumSet.of(AntragStatus.BEANTRAGT, AntragStatus.GENEHMIGT);
+
     private final UrlaubsAntragRepository repository;
     private final UrlaubskontoService urlaubskontoService;
 
+    @Transactional
     public UrlaubsAntragResponse erstellen(UrlaubsAntragRequest request) {
         validiereZeitraum(request);
+        pruefeUeberschneidungBeiNeuemAntrag(request);
         UrlaubsAntrag antrag = mapRequestToAntrag(new UrlaubsAntrag(), request);
         return speichernUndMappen(antrag);
     }
@@ -57,6 +62,9 @@ public class UrlaubsAntragService {
         validiereZeitraum(request);
         UrlaubsAntrag antrag = getOrThrow(id);
         assertIstBearbeitbar(antrag);
+
+        // Überschneidung mit anderen Anträgen prüfen (eigenen Antrag ausschließen)
+        pruefeUeberschneidungBeiUpdate(id, request);
         return speichernUndMappen(mapRequestToAntrag(antrag, request));
     }
 
@@ -132,6 +140,49 @@ public class UrlaubsAntragService {
                 && request.enddatum().isBefore(request.startdatum())) {
             throw new UngueltigerZeitraumException(
                     "Enddatum (" + request.enddatum() + ") liegt vor dem Startdatum (" + request.startdatum() + ")."
+            );
+        }
+    }
+
+    private void pruefeUeberschneidungBeiNeuemAntrag(UrlaubsAntragRequest request) {
+        if (request.mitarbeiterId() == null || request.startdatum() == null || request.enddatum() == null) {
+            return; // Validierung übernimmt validiereZeitraum/Bean Validation
+        }
+
+        boolean overlapExists = repository.existsOverlappingForMitarbeiterAndStatusIn(
+                request.mitarbeiterId(),
+                request.startdatum(),
+                request.enddatum(),
+                STATUS_FUER_UEBERSCHNEIDUNG
+        );
+
+        if (overlapExists) {
+            throw new IllegalStateException(
+                    "Für Mitarbeiter " + request.mitarbeiterId()
+                            + " existiert bereits ein offener oder genehmigter Urlaubsantrag im Zeitraum "
+                            + request.startdatum() + " bis " + request.enddatum() + "."
+            );
+        }
+    }
+
+    // Überschneidung bei UPDATE prüfen (anderen Anträgen desselben Mitarbeiters)
+    private void pruefeUeberschneidungBeiUpdate(Long antragId, UrlaubsAntragRequest request) {
+        if (request.mitarbeiterId() == null || request.startdatum() == null || request.enddatum() == null) {
+            return;
+        }
+
+        boolean overlapExists = repository.existsOverlappingOtherAntraege(
+                request.mitarbeiterId(),
+                antragId,
+                request.startdatum(),
+                request.enddatum(),
+                STATUS_FUER_UEBERSCHNEIDUNG
+        );
+
+        if (overlapExists) {
+            throw new IllegalStateException(
+                    "Der aktualisierte Zeitraum " + request.startdatum() + " bis " + request.enddatum()
+                            + " überschneidet sich mit einem bestehenden offenen oder genehmigten Urlaubsantrag."
             );
         }
     }

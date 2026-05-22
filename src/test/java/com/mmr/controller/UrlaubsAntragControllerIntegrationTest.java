@@ -122,7 +122,7 @@ class UrlaubsAntragControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
-        Long id = objectMapper.readTree(response).get("id").asLong();
+        long id = objectMapper.readTree(response).get("id").asLong();
 
         // Status auf GENEHMIGT setzen
         StatusUpdateRequest statusRequest = new StatusUpdateRequest(AntragStatus.GENEHMIGT, "Genehmigt durch Vorgesetzten");
@@ -133,4 +133,115 @@ class UrlaubsAntragControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("GENEHMIGT"));
     }
+
+    @Test
+    void ueberschneidendeAntraegeSindNichtErlaubt() throws Exception {
+        // 1. Antrag: 01.07.2026 - 10.07.2026
+        UrlaubsAntragRequest ersterAntrag = new UrlaubsAntragRequest(
+                "MA-001",
+                LocalDate.of(2026, 7, 1),
+                LocalDate.of(2026, 7, 10),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                "Sommerurlaub"
+        );
+
+        mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ersterAntrag)))
+                .andExpect(status().isCreated());
+
+        // 2. Antrag (überlappend): 05.07.2026 - 15.07.2026
+        UrlaubsAntragRequest zweiterAntrag = new UrlaubsAntragRequest(
+                "MA-001",
+                LocalDate.of(2026, 7, 5),
+                LocalDate.of(2026, 7, 15),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                "Überlappender Urlaub"
+        );
+
+        mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(zweiterAntrag)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nichtUeberschneidendeAntraegeSindErlaubt() throws Exception {
+        // 1. Antrag: 01.07.2026 - 10.07.2026
+        UrlaubsAntragRequest ersterAntrag = new UrlaubsAntragRequest(
+                "MA-001",
+                LocalDate.of(2026, 7, 1),
+                LocalDate.of(2026, 7, 10),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                "Sommerurlaub"
+        );
+
+        mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ersterAntrag)))
+                .andExpect(status().isCreated());
+
+        // 2. Antrag direkt danach: 11.07.2026 - 15.07.2026 (keine Überschneidung)
+        UrlaubsAntragRequest zweiterAntrag = new UrlaubsAntragRequest(
+                "MA-001",
+                LocalDate.of(2026, 7, 11),
+                LocalDate.of(2026, 7, 15),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                "Weiterer Urlaub"
+        );
+
+        mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(zweiterAntrag)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mitarbeiterId").value("MA-001"));
+    }
+    @Test
+    void updateMitUeberschneidungIstNichtErlaubt() throws Exception {
+        // Bestehender Antrag: 01.09.2026 - 10.09.2026
+        UrlaubsAntragRequest bestehenderAntrag = new UrlaubsAntragRequest(
+                "MA-003",
+                LocalDate.of(2026, 9, 1),
+                LocalDate.of(2026, 9, 10),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                null
+        );
+
+        String response = mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bestehenderAntrag)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        long id = objectMapper.readTree(response).get("id").asLong();
+
+        // Zweiter Antrag: 15.09.2026 - 20.09.2026 (ok)
+        UrlaubsAntragRequest zweiterAntrag = new UrlaubsAntragRequest(
+                "MA-003",
+                LocalDate.of(2026, 9, 15),
+                LocalDate.of(2026, 9, 20),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                null
+        );
+
+        mockMvc.perform(post("/api/urlaubsantraege")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(zweiterAntrag)))
+                .andExpect(status().isCreated());
+
+        // Jetzt den ersten Antrag so updaten, dass er in den zweiten hineinragt -> 05.09.2026 - 18.09.2026
+        UrlaubsAntragRequest updateRequest = new UrlaubsAntragRequest(
+                "MA-003",
+                LocalDate.of(2026, 9, 5),
+                LocalDate.of(2026, 9, 18),
+                Urlaubsart.ERHOLUNGSURLAUB,
+                null
+        );
+
+        mockMvc.perform(put("/api/urlaubsantraege/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
 }
