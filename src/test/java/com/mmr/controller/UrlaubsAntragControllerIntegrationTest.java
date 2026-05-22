@@ -162,7 +162,7 @@ class UrlaubsAntragControllerIntegrationTest {
         mockMvc.perform(post("/api/urlaubsantraege")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(zweiterAntrag)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -241,7 +241,6 @@ class UrlaubsAntragControllerIntegrationTest {
         mockMvc.perform(put("/api/urlaubsantraege/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
     }
-
 }
