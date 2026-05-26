@@ -6,7 +6,7 @@ import com.mmr.domain.Mitarbeiter;
 import com.mmr.domain.Rolle;
 import com.mmr.dto.RegisterFuehrungskraftRequest;
 import com.mmr.repository.MitarbeiterRepository;
-import com.mmr.service.FuehrungskraftEinladungService;
+import com.mmr.service.FuehrungskraftService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +32,7 @@ class AuthRegisterIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private FuehrungskraftEinladungService service;
+    private FuehrungskraftService service;
 
     @Autowired
     private MitarbeiterRepository repository;

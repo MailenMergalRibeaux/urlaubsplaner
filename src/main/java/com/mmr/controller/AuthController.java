@@ -1,10 +1,7 @@
 package com.mmr.controller;
 
-import com.mmr.domain.Rolle;
 import com.mmr.dto.*;
-import com.mmr.exception.MitarbeiterNotFoundException;
-import com.mmr.repository.MitarbeiterRepository;
-import com.mmr.service.FuehrungskraftEinladungService;
+import com.mmr.service.FuehrungskraftService;
 import com.mmr.service.MitarbeiterService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
-    private final MitarbeiterRepository repository;
     private final MitarbeiterService mitarbeiterService;
-    private final FuehrungskraftEinladungService einladungService;
+    private final FuehrungskraftService fuehrungskraftService;
 
     @PostMapping("/login")
     public MitarbeiterResponse login(@Valid @RequestBody LoginRequest request) {
@@ -40,9 +36,7 @@ public class AuthController {
         } catch (AuthenticationException ex) {
             throw new BadCredentialsException("Ungueltige Anmeldedaten");
         }
-        return repository.findByEmail(request.email())
-                .map(MitarbeiterResponse::from)
-                .orElseThrow(() -> new MitarbeiterNotFoundException(request.email()));
+        return mitarbeiterService.findByEmail(request.email());
     }
 
     @PostMapping("/register")
@@ -51,10 +45,7 @@ public class AuthController {
         if (request.inviteCode() == null || request.inviteCode().isBlank()) {
             throw new AccessDeniedException("Registrierung als Führungskraft ist nur mit Einladungscode möglich.");
         }
-        var einladung = einladungService.consumeEinladung(request.inviteCode());
-        // einladender FK ist der Vorgesetzte der neuen FK
-        String vorgesetzterId = einladung.getEinladenderMitarbeiterId();
-        return mitarbeiterService.registriereFuehrungskraft(request, vorgesetzterId);
+        return fuehrungskraftService.registriereFuehrungskraftMitEinladung(request);
     }
 
     @PostMapping("/change-password")
@@ -62,25 +53,9 @@ public class AuthController {
                                               Authentication authentication) {
         UserDetails principal = (UserDetails) authentication.getPrincipal();
         String email = principal.getUsername();
-        var mitarbeiter = repository.findByEmail(email)
-                .orElseThrow(() -> new MitarbeiterNotFoundException(email));
-        mitarbeiterService.aenderePasswort(mitarbeiter.getId(), request.altesPasswort(), request.neuesPasswort());
-        return MitarbeiterResponse.from(repository.findByEmail(email).orElseThrow());
-    }
+        var mitarbeiter = mitarbeiterService.findByEmail(email);
+        mitarbeiterService.aenderePasswort(mitarbeiter.id(), request.altesPasswort(), request.neuesPasswort());
 
-    @PostMapping("/invite-fuehrungskraft")
-    public InviteCodeResponse inviteFuehrungskraft(Authentication authentication) {
-        UserDetails principal = (UserDetails) authentication.getPrincipal();
-        String email = principal.getUsername();
-
-        var einladender = repository.findByEmail(email)
-                .orElseThrow(() -> new MitarbeiterNotFoundException(email));
-
-        if (einladender.getRolle() != Rolle.FUEHRUNGSKRAFT) {
-            throw new AccessDeniedException("Nur Führungskräfte können andere Führungskräfte erzeugen.");
-        }
-
-        var einladung = einladungService.createEinladung(einladender.getId());
-        return new InviteCodeResponse(einladung.getCode());
+        return mitarbeiterService.findByEmail(email);
     }
 }

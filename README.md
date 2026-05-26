@@ -6,6 +6,8 @@
 
 Lokales Grundgeruest fuer eine Urlaubsplaner-API mit Spring Boot, JPA, Security und PostgreSQL.
 
+---
+
 ## Überblick
 
 Die Urlaubsplaner-API ist ein monolithischer Backend-Dienst, der die Kernprozesse einer
@@ -25,17 +27,18 @@ Die API ist bewusst „backend-first“ gedacht und kann von beliebigen Frontend
 
 - **Sprache:** Java 21
 - **Frameworks:**
-    - Spring Boot 3.3.5 (Web, Data JPA, Validation, Security)
-    - springdoc-openapi (Swagger UI) `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0`
+  - Spring Boot 3.3.5 (Web, Data JPA, Validation, Security)
+  - springdoc-openapi (Swagger UI)  
+    `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0`
 - **Datenbanken:**
-    - PostgreSQL (fuer lokale Entwicklung und produktionsnaehere Setups)
-    - H2 (In-Memory, als Runtime-Option und fuer Tests)
+  - PostgreSQL (fuer lokale Entwicklung und produktionsnaehere Setups)
+  - H2 (In-Memory, als Runtime-Option und fuer Tests)
 - **Build-Tool:** Gradle (Kotlin DSL)
 - **Sonstiges:**
-    - Lombok (Produktiv- und Test-Code)
-    - Spring Boot DevTools (Entwicklerkomfort)
-    - GitHub Actions (CI/CD)
-    - Docker & Docker Compose
+  - Lombok (Produktiv- und Test-Code)
+  - Spring Boot DevTools (Entwicklerkomfort)
+  - GitHub Actions (CI/CD)
+  - Docker & Docker Compose
 
 ---
 
@@ -44,29 +47,29 @@ Die API ist bewusst „backend-first“ gedacht und kann von beliebigen Frontend
 Zentrale Domänenobjekte (Paket `com.mmr.domain`):
 
 - **Mitarbeiter**
-    - Repräsentiert eine Person mit Stammdaten (ID, Name, E-Mail, Bundesland).
-    - Ist gleichzeitig Security-Subjekt (Login per E-Mail + Passwort).
-    - Kann genau eine Rolle haben (`MITARBEITER` oder `FUEHRUNGSKRAFT`).
+  - Repräsentiert eine Person mit Stammdaten (ID, Name, E-Mail, Bundesland).
+  - Ist gleichzeitig Security-Subjekt (Login per E-Mail + Passwort).
+  - Kann genau eine Rolle haben (`MITARBEITER` oder `FUEHRUNGSKRAFT`).
 
 - **Urlaubskonto**
-    - Hält den verfügbaren Urlaub eines Mitarbeiters (z. B. Jahresurlaub).
-    - Wird bei Genehmigung/Änderung von Urlaubsanträgen angepasst.
+  - Hält den verfügbaren Urlaub eines Mitarbeiters (z. B. Jahresurlaub).
+  - Wird bei Genehmigung/Änderung von Urlaubsanträgen angepasst.
 
 - **UrlaubsAntrag**
-    - Enthält Zeitraum (von/bis), Urlaubsart, Status und Referenz auf Mitarbeiter.
-    - Status ist über `AntragStatus` modelliert (z. B. BEANTRAGT, GENEHMIGT, ABGELEHNT).
-    - Im Service wird u. a. geprüft:
-        - Ist der Zeitraum gültig (von ≤ bis)?
-        - Sind genügend Urlaubstage vorhanden?
-        - Überschneidet sich der Antrag mit bestehenden Anträgen?
+  - Enthält Zeitraum (von/bis), Urlaubsart, Status und Referenz auf Mitarbeiter.
+  - Status ist über `AntragStatus` modelliert (z. B. BEANTRAGT, GENEHMIGT, ABGELEHNT).
+  - Im Service wird u. a. geprüft:
+    - Ist der Zeitraum gültig (von ≤ bis)?
+    - Sind genügend Urlaubstage vorhanden?
+    - Überschneidet sich der Antrag mit bestehenden Anträgen?
 
 - **OeffentlicherFeiertag**
-    - Feiertag mit Datum, Name und optionaler Zuordnung zu einem `Bundesland`.
-    - Grundlage zur korrekten Berechnung von Urlaubstagen (Werktagsbetrachtung).
+  - Feiertag mit Datum, Name und optionaler Zuordnung zu einem `Bundesland`.
+  - Grundlage zur korrekten Berechnung von Urlaubstagen (Werktagsbetrachtung).
 
 - **FuehrungskraftEinladung**
-    - Einladungs-/Invite-Mechanismus für neue Führungskräfte.
-    - Verhindert, dass sich beliebige Personen als Führungskraft registrieren.
+  - Einladungs-/Invite-Mechanismus für neue Führungskräfte.
+  - Verhindert, dass sich beliebige Personen als Führungskraft registrieren.
 
 Zentrale Enums:
 
@@ -85,75 +88,252 @@ Urlaubsantraege und Feiertage verwaltet.
 
 ### Schichtenmodell
 
-**Controller (REST-API)**
+**Controller (REST-API)**  
+REST-API für alle fachlichen Hauptbereiche:
 
-    REST-API für alle fachlichen Hauptbereiche:
+- **`AuthController` (`/api/auth/...`)**
+  - `POST /api/auth/login`
+    - Authentifiziert per E-Mail + Passwort über den `AuthenticationManager`.
+    - Bei Erfolg wird das `Mitarbeiter`‑Profil (ohne Passwort) als `MitarbeiterResponse` zurückgegeben.
+    - Bei falschen Credentials wird eine `BadCredentialsException` mit der Meldung „Ungueltige Anmeldedaten“ geworfen.
+  - `POST /api/auth/register`
+    - Registrierung einer neuen `FUEHRUNGSKRAFT` auf Basis eines gültigen Einladungscodes.
+    - Ein Einladungs-Code ist Pflicht; ohne oder mit leerem Code wird `AccessDeniedException` („Registrierung als Führungskraft ist nur mit Einladungscode möglich.“) geworfen.
+    - Die eigentliche Registrierung läuft über `FuehrungskraftService.registriereFuehrungskraftMitEinladung(...)` und ist so implementiert, dass Einladung und Registrierung in einem konsistenten Schritt erfolgen.
+  - `POST /api/auth/change-password`
+    - Ändert das Passwort des *aktuell angemeldeten* Benutzers.
+    - Die E-Mail wird aus dem `Authentication`‑Principal gelesen (`UserDetails.getUsername()`), dann delegiert der Controller an `MitarbeiterService.aenderePasswort(...)`.
+    - Liefert anschließend das aktualisierte `MitarbeiterResponse` des angemeldeten Nutzers zurück.
+- 
+- **`MitarbeiterController` (`/api/mitarbeiter/...`)**
 
-- AuthController – Login, Registrierung von Führungskräften, Passwortänderung.
-- MitarbeiterController – CRUD für Mitarbeitende, Verwaltung von Stammdaten.
-- UrlaubsAntragController – Anlegen, Lesen, Statusänderung von Urlaubsanträgen.
-- UrlaubskontoController – Zugriff auf Urlaubskonten.
-- FeiertagController – Verwaltung von Feiertagen.
-- HealthController – Health Check der Anwendung.
+  Verwaltet Mitarbeitende (CRUD) und bietet Filterung nach Vorgesetztem.
+
+  - `POST /api/mitarbeiter`
+    - Legt einen neuen Mitarbeiter an.
+    - Request-Body: `MitarbeiterRequest` (inkl. ID, Name, E-Mail, Bundesland, Rolle, Passwort etc.).
+    - Antwort: `201 Created` mit `MitarbeiterResponse`.
+    - Delegiert an `MitarbeiterService.anlegen(...)`.
+
+  - `GET /api/mitarbeiter`
+    - Liefert eine Liste aller Mitarbeitenden.
+    - Optionaler Query-Parameter:
+      - `vorgesetzterMitarbeiterId` → filtert die Mitarbeitenden, deren `vorgesetzter` dieser Mitarbeiter ist.
+    - Wenn `vorgesetzterMitarbeiterId` gesetzt ist, wird `MitarbeiterService.findByVorgesetzter(...)` aufgerufen, sonst `MitarbeiterService.findAll()`.
+
+  - `GET /api/mitarbeiter/{id}`
+    - Liefert einen einzelnen Mitarbeiter anhand seiner ID.
+    - Antwort: `200 OK` mit `MitarbeiterResponse`.
+    - Bei unbekannter ID wird eine passende Domain-Exception (z. B. `MitarbeiterNotFoundException`) geworfen, die vom `GlobalExceptionHandler` gemappt wird.
+
+  - `PUT /api/mitarbeiter/{id}`
+    - Aktualisiert einen bestehenden Mitarbeiter.
+    - Request-Body: `MitarbeiterRequest`.
+    - Antwort: `200 OK` mit aktualisiertem `MitarbeiterResponse`.
+    - Delegiert an `MitarbeiterService.aktualisieren(id, request)`.
+
+  - `DELETE /api/mitarbeiter/{id}`
+    - Löscht einen Mitarbeiter anhand seiner ID.
+    - Antwort: `204 No Content` bei Erfolg.
+    - Delegiert an `MitarbeiterService.loeschen(id)`.
+
+- **`UrlaubsAntragController` (`/api/urlaubsantraege/...`)**
+
+  Verwaltet Urlaubsanträge (CRUD + Statuswechsel) und bietet Filtermöglichkeiten.
+
+  - `POST /api/urlaubsantraege`
+    - Legt einen neuen Urlaubsantrag an.
+    - Request-Body: `UrlaubsAntragRequest` (z. B. Mitarbeiter-ID, Zeitraum, Urlaubsart).
+    - Antwort: `201 Created` mit `UrlaubsAntragResponse`.
+    - Delegiert an `UrlaubsAntragService.erstellen(...)`, der u. a. Zeitraum und verfügbare Urlaubstage prüft und bei Verstößen fachliche Exceptions wirft (z. B. `NichtGenugUrlaubstageException`, `UngueltigerZeitraumException`).
+
+  - `GET /api/urlaubsantraege`
+    - Liefert eine Liste von Urlaubsanträgen.
+    - Optionale Query-Parameter:
+      - `mitarbeiterId` → filtert nach Anträgen eines bestimmten Mitarbeiters (`UrlaubsAntragService.findByMitarbeiter(...)`).
+      - `status` → filtert nach Status (`AntragStatus`, z. B. `BEANTRAGT`, `GENEHMIGT`, `ABGELEHNT`) via `UrlaubsAntragService.findByStatus(...)`.
+    - Ohne Parameter wird `UrlaubsAntragService.findAll()` aufgerufen.
+
+  - `GET /api/urlaubsantraege/{id}`
+    - Liefert einen einzelnen Urlaubsantrag anhand seiner ID (`Long`).
+    - Antwort: `200 OK` mit `UrlaubsAntragResponse`.
+    - Bei unbekannter ID wird eine passende Domain-Exception (z. B. `UrlaubsAntragNotFoundException`) geworfen, die vom `GlobalExceptionHandler` gemappt wird.
+
+  - `PUT /api/urlaubsantraege/{id}`
+    - Aktualisiert einen bestehenden Urlaubsantrag vollständig.
+    - Request-Body: `UrlaubsAntragRequest`.
+    - Antwort: `200 OK` mit aktualisiertem `UrlaubsAntragResponse`.
+    - Delegiert an `UrlaubsAntragService.aktualisieren(id, request)`.
+
+  - `PATCH /api/urlaubsantraege/{id}/status`
+    - Aktualisiert nur den Status eines Urlaubsantrags (z. B. von `BEANTRAGT` zu `GENEHMIGT` oder `ABGELEHNT`).
+    - Request-Body: `StatusUpdateRequest` (enthält den Ziel-Status).
+    - Antwort: `200 OK` mit `UrlaubsAntragResponse` im neuen Status.
+    - Delegiert an `UrlaubsAntragService.statusAktualisieren(id, request)`, wo die fachliche Statuslogik liegt (z. B. erlaubte Übergänge, Anpassung des Urlaubskontos).
+
+  - `DELETE /api/urlaubsantraege/{id}`
+    - Löscht einen Urlaubsantrag anhand seiner ID.
+    - Antwort: `204 No Content` bei Erfolg.
+    - Delegiert an `UrlaubsAntragService.loeschen(id)`.
+
+- **`UrlaubskontoController` (`/api/urlaubskonten/...`)**
+
+  Verwaltet Urlaubskonten (Jahresurlaubs-Kontingente) pro Mitarbeiter.
+
+  - `POST /api/urlaubskonten`
+    - Legt ein neues Urlaubskonto an (typischerweise für ein bestimmtes Jahr).
+    - Request-Body: `UrlaubskontoRequest` (z. B. Mitarbeiter-ID, Jahr, Gesamttage).
+    - Antwort: `201 Created` mit `UrlaubskontoResponse`.
+    - Delegiert an `UrlaubskontoService.anlegen(...)`.
+
+  - `GET /api/urlaubskonten`
+    - Liefert alle Urlaubskonten eines bestimmten Mitarbeiters.
+    - Pflicht-Query-Parameter:
+      - `mitarbeiterId` → ID des Mitarbeiters.
+    - Antwort: Liste von `UrlaubskontoResponse`.
+    - Delegiert an `UrlaubskontoService.findByMitarbeiter(mitarbeiterId)`.
+
+  - `GET /api/urlaubskonten/{mitarbeiterId}/{jahr}`
+    - Liefert das Urlaubskonto eines bestimmten Mitarbeiters für ein bestimmtes Jahr.
+    - Pfadvariablen:
+      - `mitarbeiterId` (String)
+      - `jahr` (int)
+    - Antwort: `200 OK` mit `UrlaubskontoResponse`.
+    - Delegiert an `UrlaubskontoService.findByMitarbeiterUndJahr(mitarbeiterId, jahr)`.
+
+  - `PATCH /api/urlaubskonten/{mitarbeiterId}/{jahr}/gesamttage`
+    - Aktualisiert die Gesamtanzahl der Urlaubstage für ein bestimmtes Urlaubskonto (z. B. wenn der Jahresurlaub angepasst wird).
+    - Pfadvariablen:
+      - `mitarbeiterId` (String)
+      - `jahr` (int)
+    - Query-Parameter:
+      - `gesamtTage` (int) → neue Gesamtanzahl der Urlaubstage.
+    - Antwort: `200 OK` mit aktualisiertem `UrlaubskontoResponse`.
+    - Delegiert an `UrlaubskontoService.gesamtTageAktualisieren(mitarbeiterId, jahr, gesamtTage)`.
+
+- **`FeiertagController` (`/api/feiertage/...`)**
+
+  Verwaltet öffentliche Feiertage und stellt Abfragen nach Zeitraum und Bundesland bereit.
+
+  - `POST /api/feiertage`
+    - Legt einen neuen Feiertag an.
+    - Request-Body: `FeiertagRequest` (z. B. Datum, Name, optionales `Bundesland`).
+    - Antwort: `201 Created` mit `FeiertagResponse`.
+    - Delegiert an `FeiertagService.anlegen(...)`.
+
+  - `GET /api/feiertage`
+    - Liefert alle gespeicherten Feiertage (bundesweit + bundeslandspezifisch).
+    - Antwort: Liste von `FeiertagResponse`.
+    - Delegiert an `FeiertagService.findAll()`.
+
+  - `GET /api/feiertage/zeitraum-bundesland`
+    - Liefert Feiertage in einem gegebenen Zeitraum **und** für ein bestimmtes Bundesland.
+    - Query-Parameter:
+      - `von` – Startdatum (ISO-Format `yyyy-MM-dd`, z. B. `2026-01-01`)
+      - `bis` – Enddatum (ISO-Format `yyyy-MM-dd`)
+      - `bundesland` – Enum `Bundesland` (z. B. `NW`, `BY`, …)
+    - Antwort: Liste von `FeiertagResponse`.
+    - Delegiert an `FeiertagService.findByZeitraumUndBundesland(von, bis, bundesland)`.
+
+  - `GET /api/feiertage/zeitraum`
+    - Liefert Feiertage in einem gegebenen Zeitraum, **unabhängig vom Bundesland** (typisch bundesweite Feiertage oder alle).
+    - Query-Parameter:
+      - `von` – Startdatum (ISO)
+      - `bis` – Enddatum (ISO)
+    - Antwort: Liste von `FeiertagResponse`.
+    - Delegiert an `FeiertagService.findByZeitraum(von, bis)`.
+
+  - `DELETE /api/feiertage/{id}`
+    - Löscht einen Feiertag anhand seiner ID (`Long`).
+    - Antwort: `204 No Content` bei Erfolg.
+    - Delegiert an `FeiertagService.loeschen(id)`.
+
+- **`FuehrungskraftController` (`/api/fuehrungskraft/...`)**
+
+  Stellt Funktionen bereit, mit denen bestehende Führungskräfte neue Führungskräfte per Einladungscode anlegen können.
+
+  - `GET /api/fuehrungskraft/einladungen`
+    - Liefert alle **offenen Einladungscodes** für Führungskräfte.
+    - Nur für Nutzer mit Rolle `FUEHRUNGSKRAFT` erlaubt (`@PreAuthorize("hasRole('FUEHRUNGSKRAFT')")`).
+    - Antwort: Liste von `FuehrungskraftEinladungResponse`.
+    - Delegiert an `FuehrungskraftService.getOffeneEinladungen()`.
+
+  - `POST /api/fuehrungskraft/invite`
+    - Erzeugt eine neue Einladung für eine Führungskraft.
+    - Die aufrufende Person wird aus dem `Authentication`‑Objekt ermittelt (`UserDetails.getUsername()` → E-Mail).
+    - Der aufrufende Mitarbeiter wird über `MitarbeiterService.findByEmail(...)` geladen.
+    - Es wird geprüft, dass `rolle == FUEHRUNGSKRAFT`. Falls nicht, wird eine `AccessDeniedException` mit der Meldung  
+      „Nur Führungskräfte können andere Führungskräfte erzeugen.“ geworfen.
+    - Bei Erfolg wird über `FuehrungskraftService.createEinladung(einladender.id())` eine neue Einladung erzeugt.
+    - Antwort: `InviteCodeResponse` mit dem generierten Einladungs-Code.
+
+- **`HealthController` (`/api/health`)**
+
+  Stellt einen einfachen Health-Endpoint bereit, um den Status der Anwendung abzufragen.
+
+  - `GET /api/health`
+    - Antwort: `HealthResponse` mit Basisinformationen zum Systemzustand (z. B. Status, Service-Name, Timestamp).
+    - Delegiert an `HealthService.getHealth()`.
+    - Typischerweise ohne Authentifizierung erreichbar, um einfache Liveness-/Readiness-Checks (z. B. durch Docker, Kubernetes oder Monitoring) zu ermöglichen.
 
 Charakteristika:
 
-- Nutzt DTOs aus com.mmr.dto (Request/Response-Objekte).
+- Nutzt DTOs aus `com.mmr.dto` (Request/Response-Objekte).
 - Führt nur leichte Validierung durch (z. B. Bean Validation).
 - Delegiert Geschäftslogik konsequent an Services.
 
-**Service (Geschaeftslogik)**
-
-    Kapselt die zentrale Geschäftslogik:
+**Service (Geschaeftslogik)**  
+Kapselt die zentrale Geschäftslogik:
 
 - **MitarbeiterService**
-  - Anlegen und Verwalten von Mitarbeitenden. 
-  - Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft). 
-  - Setzen des Flags passwortAenderungErforderlich bei Initialpasswörtern.
+  - Anlegen und Verwalten von Mitarbeitenden.
+  - Sicherstellen der korrekten Rolle (z. B. Mitarbeiter vs. Führungskraft).
+  - Setzen des Flags `passwortAenderungErforderlich` bei Initialpasswörtern.
 - **UrlaubsAntragService**
-  - Validierung von Anträgen (Zeiträume, Plausibilität). 
-  - Prüfung der Verfügbarkeit im Urlaubskonto. 
-  - Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT). 
-  - Werfen fachlicher Exceptions (z. B. NichtGenugUrlaubstageException, UngueltigerZeitraumException).
+  - Validierung von Anträgen (Zeiträume, Plausibilität).
+  - Prüfung der Verfügbarkeit im Urlaubskonto.
+  - Statuswechsel (z. B. von BEANTRAGT zu GENEHMIGT/ABGELEHNT).
+  - Werfen fachlicher Exceptions (z. B. `NichtGenugUrlaubstageException`, `UngueltigerZeitraumException`).
 - **UrlaubskontoService**
-  - Verwaltung der Urlaubskonten. 
+  - Verwaltung der Urlaubskonten.
   - Anpassung der verfügbaren Urlaubstage bei genehmigten/abgelehnten Anträgen.
 - **FeiertagService**
-  - Verwaltung von OeffentlicherFeiertag. 
+  - Verwaltung von `OeffentlicherFeiertag`.
   - Grundlage für Berechnungen über Arbeitstage vs. Feiertage.
-- **FuehrungskraftEinladungService**
-  - Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt). 
-  - Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen.
+- **FuehrungskraftService**
+  - Verwaltung von Einladungscodes (gültig, abgelaufen, bereits genutzt).
+  - Bereitstellen der Einladungs-API für Führungskräfte (Einladungen anlegen, offene Einladungen einsehen).
+  - Steuerung, wann / wie sich neue Führungskräfte registrieren dürfen (z. B. Einladungslogik für `/api/fuehrungskraft/register`).
 - **MitarbeiterUserDetailsService**
-  - Adapter zwischen Mitarbeiter-Domäne und Spring Security (UserDetailsService). 
-  - Übersetzt Rollen (Rolle) in Spring-Security-Authorities.
+  - Adapter zwischen Mitarbeiter-Domäne und Spring Security (`UserDetailsService`).
+  - Übersetzt Rollen (`Rolle`) in Spring-Security-Authorities.
 - **HealthService**
-  - Liefert Metadaten zum Systemstatus für HealthController.
+  - Liefert Metadaten zum Systemstatus für `HealthController`.
 
-**Repository (Datenzugriff)**
+**Repository (Datenzugriff)**  
+Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
 
-    Zugriff auf die Datenbank (typischerweise via Spring Data JPA):
+- `MitarbeiterRepository`
+- `UrlaubsAntragRepository`
+- `UrlaubskontoRepository`
+- `OeffentlicherFeiertagRepository`
+- `FuehrungskraftEinladungRepository`
 
-- MitarbeiterRepository
-- UrlaubsAntragRepository
-- UrlaubskontoRepository
-- OeffentlicherFeiertagRepository
-- FuehrungskraftEinladungRepository
+**Domain (Entitaeten, Enums)**  
+Modelliert die Domäne (`Mitarbeiter`, `Urlaubskonto`, `UrlaubsAntrag`, `OeffentlicherFeiertag`, `FuehrungskraftEinladung` und zugehörige Enums).
 
-**Domain (Entitaeten, Enums)**
-
-**Konfigurations- & Infrastruktur-Schicht (com.mmr.config)**
+**Konfigurations- & Infrastruktur-Schicht (`com.mmr.config`)**
 
 - **SecurityConfig**
   - Konfiguration von Spring Security (HTTP Basic, Endpoint-Schutz, Rollen).
-  - Konfiguriert, welche Pfade anonym erreichbar sind (z. B. /api/health, Login, Register, Swagger).
+  - Konfiguriert, welche Pfade anonym erreichbar sind (z. B. `/api/health`, Login, Register, Swagger).
 - **GlobalExceptionHandler**
-  - Fängt Exceptions (inkl. fachliche Exceptions wie NichtGenugUrlaubstageException) ab.
+  - Fängt Exceptions (inkl. fachliche Exceptions wie `NichtGenugUrlaubstageException`) ab.
   - Mappt sie auf konsistente HTTP-Response-Codes und Fehlermeldungen.
 - **FuehrungskraftInitializer**
   - Bootstrap-Logik: legt eine initiale Führungskraft an, wenn
-  - die Mitarbeiter-Tabelle leer ist und
-  - ein Passwort per Property/Umgebungsvariable gesetzt ist.
+    - die Mitarbeiter-Tabelle leer ist und
+    - ein Passwort per Property/Umgebungsvariable gesetzt ist.
 
 ---
 
@@ -166,7 +346,7 @@ Charakteristika:
   REST-Controller für Authentifizierung, Mitarbeitende, Urlaubsanträge, Urlaubskonten, Feiertage und Health-Check.
 
 - `com.mmr.service`  
-  Geschäftslogik, z. B. Passwortwechsel, Rollen-/Rechteprüfung, Validierung von Urlaubszeiträumen und Urlaubstagen.
+  Geschäftslogik, z. B. Passwortwechsel, Rollen-/Rechteprüfung, Verwaltung von Mitarbeiter- und Führungskraftkonten, Einladungslogik, Validierung von Urlaubszeiträumen und Urlaubstagen.
 
 - `com.mmr.repository`  
   Spring-Data-Repositories für Mitarbeitende, Urlaubskonten, Urlaubsanträge, Feiertage und Einladungen.
@@ -182,7 +362,7 @@ Charakteristika:
 
 ## Konfiguration & Profile
 
-Lokale DB-Defaults (`src/main/resources/application.yml`)
+Lokale DB-Defaults (`src/main/resources/application.yml`):
 
 - URL: `jdbc:postgresql://localhost:5432/urlaubsplaner`
 - Benutzer: `postgres`
@@ -191,356 +371,75 @@ Lokale DB-Defaults (`src/main/resources/application.yml`)
 
 Profile:
 
-- Default: nutzt PostgreSQL-Defaults aus application.yml.
-- postgresql: nutzt application-postgresql.yml (idempotente Seeds aus data-postgresql.sql).
-- docker: nutzt application-docker.yml (für Docker Compose).
+- `default`: nutzt PostgreSQL-Defaults aus `application.yml`.
+- `postgresql`: nutzt `application-postgresql.yml` (idempotente Seeds aus `data-postgresql.sql`).
+- `docker`: nutzt `application-docker.yml` (für Docker Compose).
 
 Beispiel Start mit PostgreSQL-Profil:
-```bash
-  ./gradlew bootRun --args='--spring.profiles.active=postgresql'
-```
-
-## Starten & Ports
-
-Lokaler Start:
-
-```bash
-./gradlew bootRun
-```
-- API: http://localhost:8081
-
-Docker Compose (App + PostgreSQL):
-
-```bash
-docker compose up --build
-```
-- API: http://localhost:58080
-- Swagger UI: http://localhost:58081
-- PostgreSQL: localhost:55432 (Container-Port 5432)
-- Health Check: http://localhost:58080/api/health
-- OpenAPI-JSON: http://localhost:58080/v3/api-docs
-
-## Erster Endpoint
-
-- `GET /api/health` liefert den Status der Anwendung.
-
-Beispielantwort:
-
-```json
-{
-  "status": "UP",
-  "service": "urlaubsplaner",
-  "timestamp": "2026-05-12T23:00:00+02:00"
-}
-```
-
-## Authentifizierung und Rollen
-
-Alle Endpoints ausser `GET /api/health`, `POST /api/auth/login`, `POST /api/auth/register`
-und der Swagger/OpenAPI-Pfade erfordern eine Anmeldung.
-
-- Anmeldung erfolgt ueber **HTTP Basic** mit **E-Mail + Passwort**.
-- Passwoerter sind in der `mitarbeiter`-Tabelle als BCrypt-Hash abgelegt.
-- Es existiert **kein statischer Default-Benutzer** in der Konfiguration.
-
-### Rollen
-
-| Rolle            | Bedeutung                                                                  |
-| ---------------- | -------------------------------------------------------------------------- |
-| `MITARBEITER`    | Darf eigene Antraege stellen und lesende Endpoints aufrufen.               |
-| `FUEHRUNGSKRAFT` | Darf zusaetzlich Mitarbeiter anlegen, aktualisieren und loeschen.          |
-
-### Login
-
-`POST /api/auth/login` prueft Credentials und liefert das Profil zurueck.
-
-```bash
-curl -X POST http://localhost:8081/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"alex@example.com","passwort":"Geheim1234"}'
-```
-
-Antwort bei Erfolg: `200` mit `MitarbeiterResponse` (ohne Passwort/Hash).
-Bei falschem Passwort oder unbekannter E-Mail: `401`.
-
-Fuer Folge-Requests muss der Client den Basic-Auth-Header mitsenden, z.B.
-`curl -u 'alex@example.com:Geheim1234' http://localhost:8081/api/urlaubsantraege`.
-
-### Registrierung von Fuehrungskraeften
-
-`POST /api/auth/register` legt einen neuen `FUEHRUNGSKRAFT`-Account an.
-Der Endpoint ist anonym erreichbar, erwartet aber einen **Invite-Code** im Body.
-Der Server vergleicht ihn gegen die Property `app.fuehrungskraft.invite-code`
-(Env-Variable `APP_FUEHRUNGSKRAFT_INVITE_CODE`).
-
-Ohne konfigurierten Code ist die Registrierung deaktiviert (`403`).
-
-```bash
-curl -X POST http://localhost:8081/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "id":"FK-100","vorname":"Alex","nachname":"Anon",
-    "email":"alex@example.com","passwort":"Geheim1234",
-    "bundesland":"NW","inviteCode":"<dein-invite-code>"
-  }'
-```
-
-### Offene Einladungscodes abrufen
-
-`GET /api/fuehrungskraft-einladungen/offen`
-
-- Nur für angemeldete Nutzer mit Rolle `FUEHRUNGSKRAFT`.
-- Liefert alle Einladungscodes, die:
-  - noch nicht eingelöst (`eingeloest = false`) und
-  - noch nicht abgelaufen (`gueltigBis > jetzt`) sind.
-
-#### Einladungscode (Sicherheit & Gültigkeit)
-
-- Einladungscodes sind **5-stellig** und bestehen aus Großbuchstaben und Ziffern
-  (ohne leicht verwechselbare Zeichen wie `0/O` oder `1/I`).
-- Jeder Einladungscode ist ab Erstellungszeitpunkt **24 Stunden gültig**.
-- Abgelaufene oder bereits eingelöste Codes führen zu einer 4xx-Fehlermeldung:
-  - unbekannter Code → `EinladungUngueltigException`
-  - bereits verwendeter Code → `EinladungVerwendetException`
-  - Code abgelaufen → `EinladungAbgelaufenException`
-  
-Die Rolle wird serverseitig hartkodiert auf `FUEHRUNGSKRAFT` gesetzt — der Aufrufer kann sie nicht über das Request-Body steuern.
-
-### Mitarbeiter anlegen
-
-`POST /api/mitarbeiter` legt einen Account mit Rolle `MITARBEITER` an. Es ist erforderlich:
-
-- **Authentifizierung als `FUEHRUNGSKRAFT`** (sonst `403`).
-- **Rolle im Request = `MITARBEITER`** (anderer Wert -> `400`; Fuehrungskraefte registrieren sich ueber `/api/auth/register`).
-- Mindestpasswortlaenge **8 Zeichen**.
-
-```bash
-curl -u 'alex@example.com:Geheim1234' \
-  -H "Content-Type: application/json" \
-  -X POST http://localhost:8081/api/mitarbeiter \
-  -d '{
-    "id":"MA-100","vorname":"Mira","nachname":"Mit",
-    "email":"mira@example.com","passwort":"Mira12345",
-    "rolle":"MITARBEITER","bundesland":"NW"
-  }'
-```
-
-Das vergebene Passwort gilt als **Initial-Passwort**: die Response enthaelt `"passwortAenderungErforderlich": true` und der MA kann **keine** anderen Endpoints aufrufen, bis er ueber `/api/auth/change-password` (siehe unten) ein neues Passwort gesetzt hat. Dieses Verhalten greift auch, wenn eine FK das Passwort eines bestehenden MA ueber `PUT /api/mitarbeiter/{id}` zuruecksetzt.
-
-### Passwortwechsel (Initial-Passwort aendern)
-
-`POST /api/auth/change-password` ersetzt das Passwort des aktuell angemeldeten Benutzers und loescht das Flag `passwortAenderungErforderlich`.
-
-```bash
-curl -u 'carl@example.com:InitMA1234' \
-  -H "Content-Type: application/json" \
-  -X POST http://localhost:8081/api/auth/change-password \
-  -d '{"altesPasswort":"InitMA1234","neuesPasswort":"CarlNeu2026"}'
-```
-
-Reaktionen:
-
-| Status | Bedingung                                                              |
-| ------ | ---------------------------------------------------------------------- |
-| `200`  | Erfolg; Response enthaelt das Profil mit `passwortAenderungErforderlich: false`. |
-| `400`  | Altes Passwort falsch ODER neues Passwort identisch zum alten ODER kuerzer als 8 Zeichen. |
-| `401`  | Nicht angemeldet.                                                      |
-
-Solange das Flag gesetzt ist, gilt:
-
-- Konto wird intern auf eine spezielle Rolle `PASSWORT_AENDERUNG_ERFORDERLICH` reduziert.
-- Alle Endpoints **ausser** `POST /api/auth/change-password`, `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/health` und Swagger liefern `403`.
-- Self-registrierte Fuehrungskraefte und die initiale Bootstrap-Fuehrungskraft sind hiervon **nicht** betroffen (Passwort selbst gewaehlt).
-
-### Initiale Fuehrungskraft (Bootstrap)
-
-Damit die App in einer leeren DB nutzbar ist, legt der `FuehrungskraftInitializer` beim Start eine
-initiale Fuehrungskraft an — aber **nur**, wenn die Tabelle leer ist *und* ein Passwort konfiguriert ist:
-
-| Property                          | Env-Variable                       | Default                  |
-| --------------------------------- | ---------------------------------- | ------------------------ |
-| `app.fuehrungskraft.id`           | `APP_FUEHRUNGSKRAFT_ID`            | `FK-001`                 |
-| `app.fuehrungskraft.email`        | `APP_FUEHRUNGSKRAFT_EMAIL`         | `fuehrungskraft@local`   |
-| `app.fuehrungskraft.password`     | `APP_FUEHRUNGSKRAFT_PASSWORD`      | *(leer = kein Bootstrap)* |
-| `app.fuehrungskraft.invite-code`  | `APP_FUEHRUNGSKRAFT_INVITE_CODE`   | *(leer = Register aus)*  |
-
-Empfohlener Start (lokal):
-
-```bash
-export APP_FUEHRUNGSKRAFT_PASSWORD="<sicheres-passwort>"
-export APP_FUEHRUNGSKRAFT_INVITE_CODE="<langer-zufallsstring>"
-./gradlew bootRun
-```
-
-In PowerShell:
-
-```powershell
-$env:APP_FUEHRUNGSKRAFT_PASSWORD = "<sicheres-passwort>"
-$env:APP_FUEHRUNGSKRAFT_INVITE_CODE = "<langer-zufallsstring>"
-.\gradlew bootRun
-```
-
-## Feiertags-Seed 2026
-
-- In `src/main/resources/data.sql` sind bundesweite gesetzliche Feiertage fuer 2026 hinterlegt.
-- Diese Daten werden beim App-Start automatisch eingespielt (`spring.sql.init.mode=always`).
-
-## PostgreSQL-Seed (idempotent)
-
-- Fuer produktionsnaehere Setups gibt es `src/main/resources/data-postgresql.sql`.
-- Das Script nutzt `ON CONFLICT (id) DO UPDATE` und ist damit idempotent.
-- Enthalten sind bundesweite und bundeslandspezifische Feiertage fuer 2026.
-- Aktivierung ueber Profil `postgresql` (siehe `src/main/resources/application-postgresql.yml`).
-
-Start mit PostgreSQL-Profil:
 
 ```bash
 ./gradlew bootRun --args='--spring.profiles.active=postgresql'
 ```
 
-## Tests & Qualitätssicherung
-
-```bash
-./gradlew test
-```
-- Integrationstests unter src/test/java/com/mmr/controller decken die wichtigsten REST-Endpunkte ab.
-- Testreports:
-  - XML: build/test-results/test 
-  - HTML: build/reports/tests/test/index.html
-
-## Docker Compose (App + PostgreSQL)
+## Docker & Docker Compose
 
 Die Dateien `Dockerfile`, `docker-compose.yml` und `.dockerignore` sind fuer den Container-Start enthalten.
 
-Starten:
+### Services in docker-compose.yml
 
-```bash
-docker compose up --build
+- **db**
+  - Image: `postgres:16-alpine`
+  - DB-Name: `urlaubsplaner`
+  - User/Passwort: `postgres` / `postgres`
+  - Port-Mapping: `55432:5432` (Host: 55432 → Container: 5432)
+  - Persistente Daten im Volume `postgres_data`
+  - Healthcheck via `pg_isready -U postgres -d urlaubsplaner`
+
+- **app**
+  - Baut aus dem lokalen Projekt (`build.context: .`, `Dockerfile`).
+  - Wartet auf gesunden `db`‑Service (`depends_on` mit `service_healthy`).
+  - Aktives Spring-Profil: `docker`
+  - Environment:
+    - `DB_URL=jdbc:postgresql://db:5432/urlaubsplaner`
+    - `DB_USERNAME=postgres`
+    - `DB_PASSWORD=postgres`
+    - `SERVER_PORT=8080`
+    - `APP_FUEHRUNGSKRAFT_PASSWORD` (Bootstrap-Passwort, siehe unten)
+    - `APP_FUEHRUNGSKRAFT_INVITE_CODE` (Self-Registration-Code)
+  - Port-Mapping: `58080:8080` (Host: 58080 → Container: 8080)
+
+- **swagger-ui**
+  - Image: `swaggerapi/swagger-ui:v5.17.14`
+  - Zeigt die OpenAPI-Spezifikation der `app` an.
+  - Environment:
+    - `URL=http://localhost:58080/v3/api-docs`
+      - Wichtig: Das ist die URL, die der **Browser** aufruft (Host-Port).
+  - Port-Mapping: `58081:8080` (Host: 58081 → Container: 8080)
+
+### Environment-Variablen im Docker-Setup
+
+Im `app`-Service sind folgende Variablen relevant:
+
+- `SPRING_PROFILES_ACTIVE=docker`
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`  
+  → werden vom `docker`‑Profil genutzt, um auf den `db`‑Container zuzugreifen.
+- `SERVER_PORT=8080`  
+  → interner Port im App-Container (Host-Port ist 58080).
+- `APP_FUEHRUNGSKRAFT_PASSWORD`  
+  → Passwort fuer die initiale Fuehrungskraft (Bootstrap).  
+  → In `docker-compose.yml` aktuell mit Default: `Initial1234`.
+- `APP_FUEHRUNGSKRAFT_INVITE_CODE`  
+  → Invite-Code fuer Self-Registration von Fuehrungskraeften.  
+  → In `docker-compose.yml` aktuell mit Default: `CHANGE-ME-INVITE-2026`.
+
+**Hinweis:**  
+In Produktion sollten `APP_FUEHRUNGSKRAFT_PASSWORD` und `APP_FUEHRUNGSKRAFT_INVITE_CODE`
+**nicht** hart im Compose-File stehen, sondern z. B. aus einer `.env`‑Datei oder einem
+Secret-Store kommen.
+
+Beispiel `.env`:
+
+```env
+APP_FUEHRUNGSKRAFT_PASSWORD=EinSicheresPasswort2026!
+APP_FUEHRUNGSKRAFT_INVITE_CODE=RANDOM-LANGER-INVITE-CODE
 ```
-
-Stoppen (inkl. Netzwerk, ohne Datenverlust im Volume):
-
-```bash
-docker compose down
-```
-
-Neu starten mit leerer DB (Volume loeschen):
-
-```bash
-docker compose down -v
-docker compose up --build
-```
-
-Die API ist danach unter `http://localhost:58080` erreichbar.
-
-Die Swagger UI ist unter `http://localhost:58081` erreichbar.
-
-Direkt zum OpenAPI-JSON: `http://localhost:58080/v3/api-docs`.
-
-PostgreSQL ist von Host-Seite unter `localhost:55432` erreichbar (Container-Port bleibt `5432`).
-
-## Docker Compose Override (Dev)
-
-`docker-compose.override.yml` wird von `docker compose` automatisch mitgeladen.
-
-Aktuell setzt es zusaetzlich fuer die App:
-
-- `SPRING_JPA_SHOW_SQL=true`
-- `LOGGING_LEVEL_ORG_HIBERNATE_SQL=DEBUG`
-- `LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND=TRACE`
-
-## Docker Task-Skript
-
-Fuer wiederkehrende Befehle gibt es `scripts/compose.sh`.
-
-```bash
-./scripts/compose.sh up
-./scripts/compose.sh up-db
-./scripts/compose.sh logs
-./scripts/compose.sh logs-app
-./scripts/compose.sh logs-db
-./scripts/compose.sh status
-./scripts/compose.sh health
-./scripts/compose.sh open
-./scripts/compose.sh swagger
-./scripts/compose.sh swagger-docs
-./scripts/compose.sh restart app
-./scripts/compose.sh restart db
-./scripts/compose.sh down
-./scripts/compose.sh reset
-```
-
-Hilfe anzeigen:
-
-```bash
-./scripts/compose.sh help
-```
-
-## Docker Task-Skript (PowerShell)
-
-Alternativ kannst du dieselben Befehle nativ in PowerShell nutzen:
-
-### Default-Ports
-
-- Lokaler Start (`bootRun`): `http://localhost:8081`
-- Docker Compose:
-    - API: `http://localhost:58080`
-    - Swagger UI: `http://localhost:58081`
-    - PostgreSQL: `localhost:55432` (Container-Port `5432`)
-
-```powershell
-.\scripts\compose.ps1 up
-.\scripts\compose.ps1 up-db
-.\scripts\compose.ps1 logs
-.\scripts\compose.ps1 logs-app
-.\scripts\compose.ps1 logs-db
-.\scripts\compose.ps1 status
-.\scripts\compose.ps1 health
-.\scripts\compose.ps1 open
-.\scripts\compose.ps1 swagger
-.\scripts\compose.ps1 swagger-docs
-.\scripts\compose.ps1 restart app
-.\scripts\compose.ps1 restart db
-.\scripts\compose.ps1 down
-.\scripts\compose.ps1 reset
-```
-
-Konfiguration pruefen:
-
-```powershell
-.\scripts\compose.ps1 config
-```
-
-## CI/CD (GitHub Actions)
-
-Drei Workflows sind unter `.github/workflows/` definiert:
-
-| Workflow | Trigger | Aufgabe |
-|---|---|---|
-| `ci.yml` | Push/PR auf `main`, `develop`, `feature/**` | Build + Tests + Artefakte |
-| `docker.yml` | Push auf `main`/`develop` nach CI | Docker-Image → GHCR |
-| `release.yml` | Tag `v*.*.*` | Release-Image + GitHub Release |
-
-### Erster Release
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Das Docker-Image wird danach unter folgendem Namen verfuegbar sein:
-
-```
-ghcr.io/MailenMergalRibeaux/urlaubsplaner:v1.0.0
-ghcr.io/MailenMergalRibeaux/urlaubsplaner:latest
-```
-
-### GitHub-Pakete sichtbar machen
-
-Das Image wird automatisch als Package am Repository veroeffentlicht.  
-Sichtbarkeit: **Settings → Packages → Change visibility → Public**.
-
-> Ersetze `YOUR_ORG` in `README.md` und den Badges durch deinen GitHub-Nutzernamen oder deine Organisation.
-
-=======
-# urlaubsplaner

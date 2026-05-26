@@ -124,6 +124,12 @@ public class MitarbeiterService {
         repository.delete(getOrThrow(id));
     }
 
+    public MitarbeiterResponse findByEmail(String email) {
+        Mitarbeiter mitarbeiter = repository.findByEmail(email)
+                .orElseThrow(() -> new MitarbeiterNotFoundException(email));
+        return MitarbeiterResponse.from(mitarbeiter);
+    }
+
     private Mitarbeiter mapToEntity(Mitarbeiter m, MitarbeiterRequest r) {
         m.setId(r.id());
         m.setVorname(r.vorname());

@@ -14,10 +14,8 @@ public class HealthController {
 
     private final HealthService healthService;
 
-
     @GetMapping
     public HealthResponse health() {
         return healthService.getHealth();
     }
 }
-

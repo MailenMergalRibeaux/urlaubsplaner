@@ -2,13 +2,15 @@ package com.mmr.service;
 
 import com.mmr.domain.FuehrungskraftEinladung;
 import com.mmr.dto.FuehrungskraftEinladungResponse;
+import com.mmr.dto.MitarbeiterResponse;
+import com.mmr.dto.RegisterFuehrungskraftRequest;
 import com.mmr.exception.EinladungAbgelaufenException;
 import com.mmr.exception.EinladungUngueltigException;
 import com.mmr.exception.EinladungVerwendetException;
 import com.mmr.repository.FuehrungskraftEinladungRepository;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -17,27 +19,14 @@ import java.util.List;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class FuehrungskraftEinladungService {
+public class FuehrungskraftService {
 
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final FuehrungskraftEinladungRepository repository;
-
-    public FuehrungskraftEinladung createEinladung(String einladenderMitarbeiterId) {
-        FuehrungskraftEinladung einladung = new FuehrungskraftEinladung();
-        einladung.setEinladenderMitarbeiterId(einladenderMitarbeiterId);
-        einladung.setCode(this.generateCode());
-        return repository.save(einladung);
-    }
-
-    public FuehrungskraftEinladung consumeEinladung(String code) {
-        FuehrungskraftEinladung einladung = getOrThrow(code);
-        einladung.setEingeloest(true);
-        einladung.setEingeloestAm(LocalDateTime.now());
-        return repository.save(einladung);
-    }
+    private final MitarbeiterService mitarbeiterService;
 
     @Transactional(readOnly = true)
     public List<FuehrungskraftEinladungResponse> getOffeneEinladungen() {
@@ -53,6 +42,34 @@ public class FuehrungskraftEinladungService {
                         e.getEingeloestAm()
                 ))
                 .toList();
+    }
+
+    @Transactional
+    public MitarbeiterResponse registriereFuehrungskraftMitEinladung(RegisterFuehrungskraftRequest request) {
+        // 1. Einladung validieren + laden, aber idealerweise noch nicht hart als "eingeloest" speichern
+        var einladung = getOrThrow(request.inviteCode());
+        String vorgesetzterId = einladung.getEinladenderMitarbeiterId();
+
+        // 2. FK registrieren (wirft RuntimeException bei Fehler → Rollback)
+        var fuehrungskraft = mitarbeiterService.registriereFuehrungskraft(request, vorgesetzterId);
+
+        // 3. Einladung jetzt als "eingeloest" markieren
+        markiereAlsEingeloest(einladung);
+        return fuehrungskraft;
+    }
+
+    public FuehrungskraftEinladung createEinladung(String einladenderMitarbeiterId) {
+        FuehrungskraftEinladung einladung = new FuehrungskraftEinladung();
+        einladung.setEinladenderMitarbeiterId(einladenderMitarbeiterId);
+        einladung.setCode(this.generateCode());
+        return repository.save(einladung);
+    }
+
+
+    private void markiereAlsEingeloest(FuehrungskraftEinladung einladung) {
+        einladung.setEingeloest(true);
+        einladung.setEingeloestAm(LocalDateTime.now());
+        repository.save(einladung);
     }
 
     private FuehrungskraftEinladung getOrThrow(String code) {
