@@ -34,6 +34,7 @@ services:
       APP_FUEHRUNGSKRAFT_PASSWORD: ${APP_FUEHRUNGSKRAFT_PASSWORD:-Initial1234}
       APP_FUEHRUNGSKRAFT_INVITE_CODE: ${APP_FUEHRUNGSKRAFT_INVITE_CODE:-CHANGE-ME-INVITE-2026}
     ports:
+      # Host-Port 58080 -> Container-Port 8080
       - "58080:8080"
     restart: unless-stopped
 

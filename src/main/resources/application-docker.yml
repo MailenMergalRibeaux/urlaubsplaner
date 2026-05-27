@@ -1,7 +1,8 @@
-# Profil "docker" – wird in docker-compose.yml per SPRING_PROFILES_ACTIVE=docker aktiviert.
-# Erbt alle Default-Einstellungen aus application.yml und optimiert fuer Containerbetrieb.
-
 spring:
+  config:
+    activate:
+      on-profile: docker
+
   datasource:
     # Hostname "db" ist der Docker-Compose-Servicename.
     url: ${DB_URL:jdbc:postgresql://db:5432/urlaubsplaner}

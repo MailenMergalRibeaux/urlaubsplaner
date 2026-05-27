@@ -1,18 +1,9 @@
 spring:
   application:
     name: urlaubsplaner
-  # Aktives Profil: per --spring.profiles.active=<profil> oder Env SPRING_PROFILES_ACTIVE.
-  # Verfuegbare Profile:
-  #   (kein)     - H2-In-Memory, Port 8081, kein SQL-Init  (lokale Entwicklung ohne DB)
-  #   postgresql - PostgreSQL via Env-Vars, SQL-Init        (lokal mit Postgres)
-  #   docker     - PostgreSQL via db-Host, Port 8080        (Container-Betrieb)
 
-  # HTTP Basic Authentifizierung wird ueber MitarbeiterUserDetailsService gegen die
-  # mitarbeiter-Tabelle geprueft (E-Mail + BCrypt-Passwort). Eine statische
-  # spring.security.user.*-Konfiguration existiert bewusst nicht.
-
+  # Default auf H2, damit die App lokal ohne PostgreSQL-Zugangsdaten startet.
   datasource:
-    # Default auf H2, damit die App lokal ohne PostgreSQL-Zugangsdaten startet.
     url: jdbc:h2:mem:urlaubsplaner;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;DATABASE_TO_LOWER=TRUE
     username: sa
     password:
@@ -20,7 +11,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     defer-datasource-initialization: true
     open-in-view: false
     show-sql: false
@@ -31,14 +22,14 @@ spring:
           time_zone: Europe/Berlin
         default_schema: public
 
-  jackson:
-    time-zone: Europe/Berlin
-    locale: de_DE
-
   sql:
     init:
       mode: never
       continue-on-error: true
+
+  jackson:
+    time-zone: Europe/Berlin
+    locale: de_DE
 
 server:
   port: ${SERVER_PORT:8081}
