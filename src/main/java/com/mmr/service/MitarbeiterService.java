@@ -7,6 +7,7 @@ import com.mmr.dto.MitarbeiterResponse;
 import com.mmr.dto.RegisterFuehrungskraftRequest;
 import com.mmr.exception.MitarbeiterNotFoundException;
 import com.mmr.repository.MitarbeiterRepository;
+import com.mmr.util.PasswordGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,7 @@ public class MitarbeiterService {
 
     private final MitarbeiterRepository repository;
     private final PasswordEncoder passwordEncoder;
-
+    private static final int LENGTH = 12;
 
     public MitarbeiterResponse anlegen(MitarbeiterRequest request) {
         if (request.rolle() != Rolle.MITARBEITER) {
@@ -35,29 +36,40 @@ public class MitarbeiterService {
         repository.findByEmail(request.email()).ifPresent(m -> {
             throw new IllegalStateException("E-Mail '" + request.email() + "' ist bereits vergeben.");
         });
-        if (request.passwort() == null || request.passwort().isBlank()) {
-            throw new IllegalArgumentException("Passwort ist beim Anlegen erforderlich.");
-        }
-        Mitarbeiter m = new Mitarbeiter();
-        m.setPasswortHash(passwordEncoder.encode(request.passwort()));
+
+        String plainPassword = (request.passwort() == null || request.passwort().isBlank()) ?
+                PasswordGenerator.generatePassword(LENGTH) : request.passwort();
+
+        Mitarbeiter m = mapToEntity(request);
+        m.setPasswortHash(passwordEncoder.encode(plainPassword));
         m.setPasswortAenderungErforderlich(true);
-        return MitarbeiterResponse.from(repository.save(mapToEntity(m, request)));
+        m = repository.save(m);
+
+        System.out.printf("Initialpasswort für Mitarbeiter %s (%s): %s%n",
+                m.getId(), m.getEmail(), plainPassword);
+
+        return new MitarbeiterResponse(
+                m.getId(),
+                m.getVorname(),
+                m.getNachname(),
+                m.getEmail(),
+                m.getRolle(),
+                m.getBundesland(),
+                m.getVorgesetzterMitarbeiterId(),
+                m.isPasswortAenderungErforderlich(),
+                plainPassword
+        );
     }
 
     public MitarbeiterResponse registriereFuehrungskraft(RegisterFuehrungskraftRequest request, String vorgesetzterId) {
-        // Vorgesetzten validieren
         Mitarbeiter vorgesetzter = getOrThrow(vorgesetzterId);
 
         if (vorgesetzter.getRolle() != Rolle.FUEHRUNGSKRAFT) {
             throw new IllegalStateException("Vorgesetzter ist keine Fuehrungskraft.");
         }
-
-        // NEU: ID-Prüfung
         if (repository.existsById(request.id())) {
             throw new IllegalStateException("Mitarbeiter mit ID '" + request.id() + "' existiert bereits.");
         }
-
-        // NEU: E-Mail-Prüfung
         repository.findByEmail(request.email()).ifPresent(m -> {
             throw new IllegalStateException("E-Mail '" + request.email() + "' ist bereits vergeben.");
         });
@@ -101,10 +113,9 @@ public class MitarbeiterService {
         }
         if (request.passwort() != null && !request.passwort().isBlank()) {
             m.setPasswortHash(passwordEncoder.encode(request.passwort()));
-            // Passwort durch Fuehrungskraft zurueckgesetzt -> MA muss erneut wechseln.
             m.setPasswortAenderungErforderlich(true);
         }
-        return MitarbeiterResponse.from(repository.save(mapToEntity(m, request)));
+        return MitarbeiterResponse.from(repository.save(mapToEntity(request)));
     }
 
     public void aenderePasswort(String mitarbeiterId, String altesPasswort, String neuesPasswort) {
@@ -130,7 +141,8 @@ public class MitarbeiterService {
         return MitarbeiterResponse.from(mitarbeiter);
     }
 
-    private Mitarbeiter mapToEntity(Mitarbeiter m, MitarbeiterRequest r) {
+    private Mitarbeiter mapToEntity(MitarbeiterRequest r) {
+        Mitarbeiter m = new Mitarbeiter();
         m.setId(r.id());
         m.setVorname(r.vorname());
         m.setNachname(r.nachname());

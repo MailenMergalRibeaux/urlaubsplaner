@@ -12,7 +12,8 @@ public record MitarbeiterResponse(
         Rolle rolle,
         Bundesland bundesland,
         String vorgesetzterMitarbeiterId,
-        boolean passwortAenderungErforderlich
+        boolean passwortAenderungErforderlich,
+        String initialPasswort
 ) {
     public static MitarbeiterResponse from(Mitarbeiter m) {
         return new MitarbeiterResponse(
@@ -23,7 +24,8 @@ public record MitarbeiterResponse(
                 m.getRolle(),
                 m.getBundesland(),
                 m.getVorgesetzterMitarbeiterId(),
-                m.isPasswortAenderungErforderlich()
+                m.isPasswortAenderungErforderlich(),
+                null
         );
     }
 }

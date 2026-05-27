@@ -8,11 +8,11 @@ import com.mmr.exception.EinladungAbgelaufenException;
 import com.mmr.exception.EinladungUngueltigException;
 import com.mmr.exception.EinladungVerwendetException;
 import com.mmr.repository.FuehrungskraftEinladungRepository;
+import com.mmr.util.PasswordGenerator;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,9 +21,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FuehrungskraftService {
 
-    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final int CODE_LENGTH = 5;
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int LENGTH = 5;
 
     private final FuehrungskraftEinladungRepository repository;
     private final MitarbeiterService mitarbeiterService;
@@ -61,7 +59,7 @@ public class FuehrungskraftService {
     public FuehrungskraftEinladung createEinladung(String einladenderMitarbeiterId) {
         FuehrungskraftEinladung einladung = new FuehrungskraftEinladung();
         einladung.setEinladenderMitarbeiterId(einladenderMitarbeiterId);
-        einladung.setCode(this.generateCode());
+        einladung.setCode(PasswordGenerator.generateCode(LENGTH));
         return repository.save(einladung);
     }
 
@@ -82,14 +80,5 @@ public class FuehrungskraftService {
             throw new EinladungAbgelaufenException(code);
         }
         return einladung;
-    }
-
-    private String generateCode() {
-        StringBuilder sb = new StringBuilder(CODE_LENGTH);
-        for (int i = 0; i < CODE_LENGTH; i++) {
-            int idx = RANDOM.nextInt(ALPHABET.length());
-            sb.append(ALPHABET.charAt(idx));
-        }
-        return sb.toString();
     }
 }
