@@ -27,18 +27,19 @@ Die API ist bewusst „backend-first“ gedacht und kann von beliebigen Frontend
 
 - **Sprache:** Java 21
 - **Frameworks:**
-  - Spring Boot 3.3.5 (Web, Data JPA, Validation, Security)
+  - Spring Boot 3.5.0 (Web, Data JPA, Validation, Security)
   - springdoc-openapi (Swagger UI)  
-    `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0`
+    `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17`
 - **Datenbanken:**
-  - PostgreSQL (fuer lokale Entwicklung und produktionsnaehere Setups)
-  - H2 (In-Memory, als Runtime-Option und fuer Tests)
+  - H2 (In-Memory, Default für lokale Entwicklung und Tests)
+  - PostgreSQL (für produktionsnähere Setups und Docker)
 - **Build-Tool:** Gradle (Kotlin DSL)
 - **Sonstiges:**
-  - Lombok (Produktiv- und Test-Code)
+  - Lombok (nur im main-Code als compileOnly/annotationProcessor)
   - Spring Boot DevTools (Entwicklerkomfort)
   - GitHub Actions (CI/CD)
   - Docker & Docker Compose
+  - Explizites Versions-Pinning für `commons-lang3` (3.20.0, Mitigation CVE-2025-48924)
 
 ---
 
@@ -374,6 +375,7 @@ Profile:
 - `default`: nutzt PostgreSQL-Defaults aus `application.yml`.
 - `postgresql`: nutzt `application-postgresql.yml` (idempotente Seeds aus `data-postgresql.sql`).
 - `docker`: nutzt `application-docker.yml` (für Docker Compose).
+- `test`: nutzt H2 In-Memory DB mit Testdaten aus `data-test.sql`.s
 
 Beispiel Start mit PostgreSQL-Profil:
 
