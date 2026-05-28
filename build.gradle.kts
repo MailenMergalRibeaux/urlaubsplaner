@@ -17,6 +17,8 @@ repositories {
     mavenCentral()
 }
 
+val lombok = "org.projectlombok:lombok"
+
 dependencies {
     // --- Spring Boot Starter (Versionen kommen vom Boot-BOM) ---
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -28,8 +30,8 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17")
 
     // Lombok
-    compileOnly("org.projectlombok:lombok")
-    annotationProcessor("org.projectlombok:lombok")
+    compileOnly(lombok)
+    annotationProcessor(lombok)
 
     // Datenbanken
     runtimeOnly("org.postgresql:postgresql")
@@ -41,8 +43,6 @@ dependencies {
     // Tests
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
-    testCompileOnly("org.projectlombok:lombok")
-    testAnnotationProcessor("org.projectlombok:lombok")
     testRuntimeOnly("com.h2database:h2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
