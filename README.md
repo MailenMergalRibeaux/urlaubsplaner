@@ -375,7 +375,7 @@ Profile:
 - `default`: nutzt PostgreSQL-Defaults aus `application.yml`.
 - `postgresql`: nutzt `application-postgresql.yml` (idempotente Seeds aus `data-postgresql.sql`).
 - `docker`: nutzt `application-docker.yml` (für Docker Compose).
-- `test`: nutzt H2 In-Memory DB mit Testdaten aus `data-test.sql`.s
+- `test`: nutzt `application-test.yml` H2 In-Memory DB mit Testdaten aus `data-test.sql`.
 
 Beispiel Start mit PostgreSQL-Profil:
 
